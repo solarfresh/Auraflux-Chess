@@ -286,19 +286,6 @@ class NodeActionView(APIView):
         action_type = request.data.get('actionType')
         session_id = request.headers.get('X-Session-ID') or str(uuid.uuid4())
 
-        valid_actions = [
-            "DecompositionAgent",
-            "HypothesisAnalysisAgent",
-            "LogicCritiqueAgent",
-            "BoundaryAgent"
-        ]
-
-        if action_type not in valid_actions:
-            return Response(
-                {"error": "Invalid action type", "code": "INVALID_ACTION"},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
         try:
             canvas = await sync_to_async(Canvas.objects.get)(pk=canvasId)
             node = await sync_to_async(Node.objects.get)(pk=nodeId, canvas=canvas)

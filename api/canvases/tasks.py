@@ -25,15 +25,8 @@ def handle_node_action_request(event_type: str, payload: dict):
     action_type = payload.get('action_type')
     session_id = payload.get('session_id')
 
-    valid_actions = [
-        "DecompositionAgent",
-        "HypothesisAnalysisAgent",
-        "LogicCritiqueAgent",
-        "BoundaryAgent"
-    ]
-
-    if action_type not in valid_actions:
-        logger.error(f"Invalid action type: {action_type}")
+    if action_type is None:
+        logger.error("Missing action_type in NodeActionRequest payload")
         return
 
     task_id = handle_node_action_request.request.id
