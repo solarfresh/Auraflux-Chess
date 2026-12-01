@@ -38,6 +38,19 @@ def handle_node_action_request(event_type: str, payload: dict):
         logger.error(f"Node {node_id} not found on canvas {canvas_id}")
         return
 
+    # Collect 1-hop neighbor nodes with ACTIVE status as nearby_context
+    incoming_nodes = [edge.source for edge in node.incoming_edges.filter(source__status=EntityStatus.ACTIVE)]  # type: ignore
+    outgoing_nodes = [edge.target for edge in node.outgoing_edges.filter(target__status=EntityStatus.ACTIVE)]  # type: ignore
+    neighbor_nodes = list(set(incoming_nodes + outgoing_nodes))
+
+    if not neighbor_nodes:
+        nearby_context = "None (no 1-hop neighbors)"
+    else:
+        nearby_context_lines = []
+        for neighbor in neighbor_nodes:
+            nearby_context_lines.append(f"- [{neighbor.node_type}] {neighbor.label}: {neighbor.content}")
+        nearby_context = "\n".join(nearby_context_lines)
+
     # Retrieve agent configuration via AgentConfigService with fallback support
     agent_config = AgentConfigService.get_agent_config(action_type)
 
@@ -54,7 +67,8 @@ def handle_node_action_request(event_type: str, payload: dict):
                 "label": node.label,
                 "type": node.node_type,
                 "content": node.content
-            }
+            },
+            "nearby_context": nearby_context
         },
         "next_event_type": NodeActionPersistence.name,
         "next_event_payload": {
