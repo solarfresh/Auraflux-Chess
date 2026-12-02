@@ -38,8 +38,8 @@ INSTALLED_APPS = [
     'agents.apps.AgentsConfig',
     'canvases.apps.CanvasesConfig',
     'messaging.apps.MessagingConfig',
+    'projects.apps.ProjectsConfig',
     'realtime.apps.RealtimeConfig'
-    # 'users.apps.UsersConfig',
 ]
 
 MIDDLEWARE = [
