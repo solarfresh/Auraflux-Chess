@@ -31,6 +31,7 @@ class ProjectSerializer(ModelSerializer):
             'id',
             'name',
             'description',
+            'canvas',
             'status',
             'tags',
             'createdAt',

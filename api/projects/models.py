@@ -4,6 +4,7 @@ from core.constants import EntityStatus
 from core.models import BaseModel
 from django.contrib.auth import get_user_model
 from django.db import models
+from canvases.models import Canvas
 
 
 class Project(BaseModel):
@@ -15,6 +16,16 @@ class Project(BaseModel):
 
     # Optional description
     description = models.TextField(blank=True, null=True)
+
+    # Canvas foreign key relation
+    canvas = models.ForeignKey(
+        Canvas,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='projects',
+        help_text="The canvas associated with this project."
+    )
 
     # Status field using the TextChoices defined above
     status = models.CharField(
