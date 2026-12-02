@@ -21,3 +21,28 @@ class NodeActionRequest:
 class NodeActionPersistence:
     name = "handle_node_action_persistence"
     queue = Queue.CHESS
+
+
+class ProcessConceptSynthesis:
+    name = "process_concept_synthesis_task"
+    queue = Queue.CHESS
+
+
+class ProcessRepositoryChunk:
+    name = "process_repository_chunk_task"
+    queue = Queue.CHESS
+
+
+class ProcessRepositoryFile:
+    name = "process_repository_file_task"
+    queue = Queue.CHESS
+
+
+class ProcessTriplesExtractor:
+    name = "process_triples_extractor_task"
+    queue = Queue.CHESS
+
+
+class ProcessVectorStorage:
+    name = "process_vector_storage_task"
+    queue = Queue.CHESS

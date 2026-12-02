@@ -6,6 +6,7 @@ urlpatterns = [
     # path('admin/', admin.site.urls),
     path('api/canvases/', include('canvases.urls')),
     path('api/projects/', include('projects.urls')),
+    path('api/repositories/', include('repositories.urls')),
 ]
 
 # Conditionally include Swagger UI only in development
