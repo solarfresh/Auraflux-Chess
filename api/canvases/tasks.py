@@ -1,13 +1,11 @@
 import logging
 from typing import cast
 
-from asgiref.sync import async_to_sync
 from canvases.models import Node
 from canvases.serializers import (CanvasGraphImportSerializer, EdgeSerializer,
                                   NodeSerializer)
-from channels.layers import get_channel_layer
 from core.celery_app import celery_app
-from core.constants import ProcessStatus
+from core.constants import EntityStatus, ProcessStatus
 from messaging.constants import (AgentRequest, NodeActionPersistence,
                                  NodeActionRequest)
 from messaging.tasks import publish_event

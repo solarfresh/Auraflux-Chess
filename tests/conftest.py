@@ -40,6 +40,12 @@ def authenticated_api_client(test_user):
 
 
 @pytest.fixture
+def mock_redis():
+    """Mock raw Redis client instance."""
+    return MagicMock()
+
+
+@pytest.fixture
 def mock_semaphore():
     return MagicMock()
 

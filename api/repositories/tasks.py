@@ -1,6 +1,5 @@
 import json
 import logging
-from typing import Dict, cast
 
 from auraflux_core.rag.filters.base import FilterPipeline
 from auraflux_core.rag.filters.semantic_filter import (
@@ -11,7 +10,7 @@ from auraflux_core.rag.schemas.chunker import (ChunkAlignment, ChunkConcept,
 from celery.exceptions import MaxRetriesExceededError
 from core.celery_app import celery_app
 from core.constants import ProcessStatus
-from core.utils import create_serialized_data, get_serialized_data
+from core.utils import create_serialized_data
 from django.db import transaction
 from messaging.constants import (AgentRequest, EmbeddingRequest,
                                  ProcessConceptSynthesis,
@@ -20,12 +19,13 @@ from messaging.constants import (AgentRequest, EmbeddingRequest,
 from messaging.tasks import publish_event
 from repositories.models import RepositoryFile
 from repositories.serializers import ChunkDataSerializer
-from repositories.utils import (get_chunker, get_parser_by_file_type, decrement_pending_chunks,
+from repositories.utils import (decrement_pending_chunks, get_chunker,
+                                get_parser_by_file_type,
                                 mark_file_status, sync_chunk_to_opensearch)
-from services.semaphore import get_raw_redis_client
-from services.storage import FileStorageService
 from services.agent_service import AgentConfigService
 from services.embedding_service import EmbeddingConfigService
+from services.semaphore import get_raw_redis_client
+from services.storage import FileStorageService
 
 logger = logging.getLogger(__name__)
 
@@ -63,10 +63,8 @@ def process_concept_synthesis_task(event_type: str, payload: dict):
         return
 
     embedding_config = EmbeddingConfigService.get_embedding_config('SearchEmbedding')
-
     embedding_config_params = embedding_config.parameters or {}
 
-    # Extract and assemble texts based on the StandardChunk model
     target_question = chunk.alignment.targetQuestion if chunk.alignment else ""
     concept_text = f"{chunk.concept.title} {chunk.concept.description}".strip() if chunk.concept else ""
     evidence_text = chunk.evidence.excerptText if chunk.evidence else ""
@@ -78,14 +76,12 @@ def process_concept_synthesis_task(event_type: str, payload: dict):
         evidence_text
     ]
 
-    # Next event context payload
     next_event_payload = {
         'file_id': file_id,
         'chunk_id': chunk.id,
         'chunk_payload': chunk.model_dump_json(),
     }
 
-    # Construct Embedding Event Payload matching get_embedding_response args
     embedding_payload = {
         'provider_id': None,
         'embedding_name': embedding_config.name,
@@ -98,19 +94,24 @@ def process_concept_synthesis_task(event_type: str, payload: dict):
         'next_event_queue': ProcessVectorStorage.queue,
     }
 
-    # Dispatch event to the Embedding Task Queue
     publish_event.delay(
         event_type=EmbeddingRequest.name,
         payload=embedding_payload,
         queue=EmbeddingRequest.queue
     )
 
+
 @celery_app.task(name=ProcessTriplesExtractor.name, ignore_result=True)
 def process_triples_extractor_task(event_type: str, payload: dict):
+    """
+    Applies ExtractKeywordsAgent output (tags + triples) to chunk.keywords,
+    runs semantic filtering, and dispatches SynthesizeConceptAgent.
+    Triple extraction and rule checking are already handled inside ExtractKeywordsAgent.
+    """
     task_id = process_triples_extractor_task.request.id
     file_id = payload.get('file_id')
     chunk_payload = payload.get('chunk_payload')
-    agent_output = payload.get('agent_output', {})
+    agent_output = payload.get('agent_output', None)
     redis_client = get_raw_redis_client("default")
 
     if file_id is None:
@@ -128,7 +129,7 @@ def process_triples_extractor_task(event_type: str, payload: dict):
         return
 
     try:
-        json_object = json.loads(agent_output)
+        json_object = json.loads(agent_output) if isinstance(agent_output, str) else agent_output
         chunk = StandardChunk.model_validate_json(chunk_payload)
         chunk.keywords = ChunkKeywords(**json_object)
     except Exception as e:
@@ -140,42 +141,36 @@ def process_triples_extractor_task(event_type: str, payload: dict):
     semantic_filter_pipeline.add_filter(GroundedInEvidenceFilter())
     semantic_filter_pipeline.add_filter(SemanticQualityFilter())
 
-    redis_client = get_raw_redis_client("default")
     if not semantic_filter_pipeline.process_item(chunk):
         decrement_pending_chunks(file_id, redis_client)
         return
 
     agent_config = AgentConfigService.get_agent_config('SynthesizeConceptAgent')
 
-    agent_payload = {
-        'provider_id': None,
-        'agent_name': agent_config.name,
-        'agent_role': agent_config.role,
-        'system_prompt': getattr(agent_config, 'system_prompt', ''),
-        'llm_parameters': getattr(agent_config, 'llm_parameters', {}),
-        'prompt_template': getattr(agent_config, 'prompt_template', ''),
-        'template_variables': getattr(agent_config, 'template_variables', {}),
-        'output_format': getattr(agent_config, 'output_format', {}),
-    }
-
-    next_event_payload = agent_payload | {
-        'file_id': file_id,
-        'chunk_payload': chunk.model_dump_json()
-    }
-    agent_payload |= {
-        'agent_input_data': {
-            'excerpt_text': chunk.evidence.excerptText,
+    payload = {
+        "type": agent_config.name,
+        "config": {
+            "model": agent_config.model,
+            "provider": agent_config.provider,
+            "lang": agent_config.lang
         },
-        'next_event_type': ProcessConceptSynthesis.name,
-        'next_event_payload': next_event_payload,
-        'next_event_queue': ProcessConceptSynthesis.queue,
+        "payload": {
+            "excerpt_text": chunk.evidence.excerptText,
+        },
+        "next_event_type": ProcessConceptSynthesis.name,
+        "next_event_payload": {
+            'file_id': file_id,
+            'chunk_payload': chunk.model_dump_json()
+        },
+        "next_event_queue": ProcessConceptSynthesis.queue
     }
 
     publish_event.delay(
         event_type=AgentRequest.name,
-        payload=agent_payload,
+        payload=payload,
         queue=AgentRequest.queue
     )
+
 
 @celery_app.task(name=ProcessVectorStorage.name, ignore_result=True)
 def process_vector_storage_task(event_type: str, payload: dict):
@@ -239,6 +234,7 @@ def process_vector_storage_task(event_type: str, payload: dict):
         decrement_pending_chunks(file_id, redis_client)
         return
 
+
 @celery_app.task(name=ProcessRepositoryChunk.name, ignore_result=True)
 def process_repository_chunk_task(event_type: str, payload: dict):
     task_id = process_repository_chunk_task.request.id
@@ -256,7 +252,7 @@ def process_repository_chunk_task(event_type: str, payload: dict):
         return
 
     try:
-        chunk = StandardChunk.model_validate_json(chunk_payload)
+        StandardChunk.model_validate_json(chunk_payload)
     except Exception as e:
         logger.error(f"Task {task_id} failed to parse StandardChunk payload: {e}")
         decrement_pending_chunks(file_id, redis_client)
@@ -264,37 +260,30 @@ def process_repository_chunk_task(event_type: str, payload: dict):
 
     agent_config = AgentConfigService.get_agent_config('ExtractKeywordsAgent')
 
-    provider_id = None
-    agent_payload = {
-        'provider_id': str(provider_id) if provider_id else None,
-        'agent_name': agent_config.name,
-        'agent_role': agent_config.role,
-        'system_prompt': getattr(agent_config, 'system_prompt', ''),
-        'llm_parameters': getattr(agent_config, 'llm_parameters', {}),
-        'prompt_template': getattr(agent_config, 'prompt_template', ''),
-        'template_variables': getattr(agent_config, 'template_variables', {}),
-        'output_format': getattr(agent_config, 'output_format', {}),
-    }
-
-    next_event_payload = agent_payload | {
-        'file_id': file_id,
-        'chunk_payload': chunk_payload
-    }
-
-    agent_payload |= {
-        'agent_input_data': {
-            'excerpt_text': chunk.evidence.excerptText,
+    payload = {
+        "type": agent_config.name,
+        "config": {
+            "model": agent_config.model,
+            "provider": agent_config.provider,
+            "lang": agent_config.lang
         },
-        'next_event_type': ProcessTriplesExtractor.name,
-        'next_event_payload': next_event_payload,
-        'next_event_queue': ProcessTriplesExtractor.queue,
+        "payload": {
+            "excerpt_text": StandardChunk.model_validate_json(chunk_payload).evidence.excerptText,
+        },
+        "next_event_type": ProcessTriplesExtractor.name,
+        "next_event_payload": {
+            'file_id': file_id,
+            'chunk_payload': chunk_payload
+        },
+        "next_event_queue": ProcessTriplesExtractor.queue
     }
 
     publish_event.delay(
         event_type=AgentRequest.name,
-        payload=agent_payload,
+        payload=payload,
         queue=AgentRequest.queue
     )
+
 
 @celery_app.task(
     name=ProcessRepositoryFile.name,
