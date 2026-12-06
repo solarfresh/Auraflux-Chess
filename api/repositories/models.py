@@ -10,6 +10,22 @@ if TYPE_CHECKING:
     from django.db.models.manager import RelatedManager
 
 
+class Repository(BaseModel):
+    """
+    Repository Entity
+    """
+    name = models.CharField(max_length=255)
+    description = models.TextField(blank=True, null=True)
+
+    class Meta:
+        db_table = 'repositories'
+        verbose_name = 'Repository'
+        verbose_name_plural = 'Repositories'
+
+    def __str__(self):
+        return f"{self.name} ({self.id})"
+
+
 class RepositoryFile(BaseModel):
     """
     Repository Document Entity
@@ -52,11 +68,11 @@ class RepositoryFile(BaseModel):
         help_text="The ID of the user owning this file."
     )
 
-    project = models.ForeignKey(
-        'projects.Project',
+    repository = models.ForeignKey(
+        Repository,
         on_delete=models.CASCADE,
-        related_name='project',
-        help_text="Foreign key to the associated project."
+        related_name='files',
+        help_text="Foreign key to the associated repository."
     )
 
     if TYPE_CHECKING:

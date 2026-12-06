@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from repositories.models import RepositoryFile, ChunkData, SupportedFileType, ProcessStatus
+from repositories.models import Repository, RepositoryFile, ChunkData, SupportedFileType, ProcessStatus
 from repositories.constants import ImpactLevel
 from adrf.serializers import ModelSerializer, Serializer
 
@@ -190,3 +190,32 @@ class RepositoryFileSerializer(ModelSerializer):
             'chunks',
         ]
         read_only_fields = ['id', 'chunkCount', 'chunks', 'createdAt', 'updatedAt']
+
+
+class RepositorySerializer(ModelSerializer):
+    """
+    Repository Entity Serializer.
+    """
+    createdAt = serializers.DateTimeField(
+        source='created_at',
+        read_only=True,
+        help_text="The timestamp when the repository was created"
+    )
+    updatedAt = serializers.DateTimeField(
+        source='updated_at',
+        read_only=True,
+        help_text="The timestamp when the repository was last updated"
+    )
+    files = RepositoryFileSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Repository
+        fields = [
+            'id',
+            'name',
+            'description',
+            'createdAt',
+            'updatedAt',
+            'files',
+        ]
+        read_only_fields = ['id', 'createdAt', 'updatedAt', 'files']

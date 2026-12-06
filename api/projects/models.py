@@ -27,6 +27,16 @@ class Project(BaseModel):
         help_text="The canvas associated with this project."
     )
 
+    # Repository foreign key relation
+    repository = models.ForeignKey(
+        'repositories.Repository',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='projects',
+        help_text="The repository associated with this project."
+    )
+
     # Status field using the TextChoices defined above
     status = models.CharField(
         max_length=20,
