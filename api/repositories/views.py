@@ -39,10 +39,10 @@ class RepositoryFileView(APIView):
         elif self.request.method == 'POST':
             self.required_scope = 'mull:write'
 
-    async def get(self, request, *args, **kwargs):
+    async def get(self, request, repository_id, *args, **kwargs):
         user = request.user
 
-        query = {'user_id': user.id}
+        query = {'user_id': user.id, 'repository_id': repository_id}
         data = await sync_to_async(get_serialized_data)(
             query,
             RepositoryFile,
@@ -74,7 +74,7 @@ class RepositoryFileView(APIView):
         },
         responses={202: RepositoryFileSerializer, 400: OpenApiTypes.OBJECT}
     )
-    async def post(self, request, project_id, *args, **kwargs):
+    async def post(self, request, repository_id, *args, **kwargs):
         user = request.user
         uploaded_files = request.FILES.getlist('files') or request.FILES.getlist('file')
 
@@ -105,7 +105,7 @@ class RepositoryFileView(APIView):
             try:
                 file_record = await sync_to_async(self._save_single_file_record)(
                     uploaded_file=uploaded_file,
-                    project_id=project_id,
+                    repository_id=repository_id,
                     user_id=str(user.id),
                     storage_service=storage_service
                 )
@@ -148,7 +148,7 @@ class RepositoryFileView(APIView):
         self,
         uploaded_file,
         user_id: str,
-        project_id: str,
+        repository_id: str,
         storage_service: FileStorageService
     ) -> RepositoryFile:
         filename = uploaded_file.name
@@ -158,7 +158,7 @@ class RepositoryFileView(APIView):
         with transaction.atomic():
             file_record = RepositoryFile.objects.create(
                 user_id=user_id,
-                project_id=project_id,
+                repository_id=repository_id,
                 file_name=filename,
                 file_size=human_readable_size,
                 file_type=ext,
@@ -167,7 +167,7 @@ class RepositoryFileView(APIView):
 
             file_path, storage_type = storage_service.save_file(
                 uploaded_file=uploaded_file,
-                folder_prefix=f'{project_id}/repository',
+                folder_prefix=f'repositories/{repository_id}',
             )
             file_record.file_path = file_path
             file_record.storage_type = storage_type
@@ -200,12 +200,12 @@ class RepositoryFileDetailView(APIView):
         elif self.request.method in ['PUT', 'PATCH', 'DELETE']:
             self.required_scope = 'mull:write'
 
-    async def delete(self, request, project_id, file_id, *args, **kwargs):
+    async def delete(self, request, repository_id, file_id, *args, **kwargs):
         user = request.user
 
         file_info, error_msg = await sync_to_async(self._get_and_delete_file)(
             user_id=str(user.id),
-            project_id=project_id,
+            repository_id=repository_id,
             file_id=file_id
         )
 
@@ -233,11 +233,11 @@ class RepositoryFileDetailView(APIView):
             status=status.HTTP_200_OK
         )
 
-    def _get_and_delete_file(self, user_id: str, project_id: str, file_id: str):
+    def _get_and_delete_file(self, user_id: str, repository_id: str, file_id: str):
         try:
-            file_record = RepositoryFile.objects.select_related("project").get(
+            file_record = RepositoryFile.objects.select_related("repository").get(
                 id=file_id,
-                project_id=project_id,
+                repository_id=repository_id,
                 user_id=user_id
             )
         except RepositoryFile.DoesNotExist:
@@ -246,7 +246,7 @@ class RepositoryFileDetailView(APIView):
         file_info = {
             "file_path": file_record.file_path,
             "storage_type": file_record.storage_type,
-            "project": file_record.project
+            "project": file_record.repository
         }
 
         file_record.delete()

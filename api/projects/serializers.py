@@ -5,6 +5,7 @@ from core.constants import EntityStatus
 from rest_framework import serializers
 from projects.models import Project
 from canvases.models import Canvas
+from repositories.models import Repository
 
 logger = logging.getLogger(__name__)
 
@@ -29,6 +30,20 @@ class ProjectSerializer(ModelSerializer):
         write_only=True,
         help_text="The canvas instance associated with this project (alternative for writing)"
     )
+    repositoryId = serializers.PrimaryKeyRelatedField(
+        source='repository',
+        queryset=Repository.objects.all(),
+        required=False,
+        allow_null=True,
+        help_text="The ID of the repository associated with this project"
+    )
+    repository = serializers.PrimaryKeyRelatedField(
+        queryset=Repository.objects.all(),
+        required=False,
+        allow_null=True,
+        write_only=True,
+        help_text="The repository instance associated with this project (alternative for writing)"
+    )
     createdAt = serializers.DateTimeField(
         source='created_at',
         read_only=True,
@@ -48,6 +63,8 @@ class ProjectSerializer(ModelSerializer):
             'description',
             'canvasId',
             'canvas',
+            'repositoryId',
+            'repository',
             'status',
             'tags',
             'createdAt',
