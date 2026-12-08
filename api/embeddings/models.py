@@ -37,9 +37,9 @@ class EmbeddingConfig(BaseModel):
         return self.name
 
     @classmethod
-    def get_config(cls, name):
+    def get_config(cls, role):
         """Retrieve EmbeddingConfig by name, raising EmbeddingConfigNotFoundError if missing."""
         try:
-            return cls.objects.get(name=name)
+            return cls.objects.get(role=role)
         except cls.DoesNotExist:
-            raise EmbeddingConfigNotFoundError(name)
+            raise EmbeddingConfigNotFoundError(role)

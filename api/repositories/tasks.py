@@ -62,7 +62,7 @@ def process_concept_synthesis_task(event_type: str, payload: dict):
         decrement_pending_chunks(file_id, redis_client)
         return
 
-    embedding_config = EmbeddingConfigService.get_embedding_config('SearchEmbedding')
+    embedding_config = EmbeddingConfigService.get_embedding_config('default')
 
     target_question = chunk.alignment.targetQuestion if chunk.alignment else ""
     concept_text = f"{chunk.concept.title} {chunk.concept.description}".strip() if chunk.concept else ""

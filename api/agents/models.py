@@ -16,9 +16,9 @@ class AgentConfig(BaseModel):
         return f"{self.name} ({self.provider}/{self.model})"
 
     @classmethod
-    def get_config(cls, name):
+    def get_config(cls, role):
         """Retrieve AgentConfig by name, raising AgentConfigNotFoundError if missing."""
         try:
-            return cls.objects.get(name=name)
+            return cls.objects.get(role=role)
         except cls.DoesNotExist:
-            raise AgentConfigNotFoundError(name)
+            raise AgentConfigNotFoundError(role)
