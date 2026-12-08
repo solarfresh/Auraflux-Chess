@@ -79,14 +79,14 @@ def sync_chunk_to_opensearch(
     payload assembly, and bulk indexing.
     """
     try:
-        file_obj = RepositoryFile.objects.select_related("project").get(id=file_id)
-        project = file_obj.project
+        file_obj = RepositoryFile.objects.select_related("repository").get(id=file_id)
+        repository = file_obj.repository
 
         opensearch_service = OpenSearchService(client=get_opensearch_client())
 
         dimension = len(question_vector)
         create_index_schema = OpenSearchSchemaFactory.build_create_index_schema(
-            project=project,
+            repository=repository,
             dimension=dimension
         )
         opensearch_service.ensure_index_exists(create_index_schema)
@@ -98,7 +98,7 @@ def sync_chunk_to_opensearch(
             # Metadata
             "chunk_id": str(chunk_id),
             "file_id": str(file_id),
-            "project_id": str(project.id),
+            "repository_id": str(repository.id),
 
             # Layer 1: Alignment & Scope
             "target_question": chunk_data.get("alignment", {}).get("targetQuestion", ""),
@@ -125,7 +125,7 @@ def sync_chunk_to_opensearch(
         }
 
         sync_schema = OpenSearchSchemaFactory.build_sync_schema(
-            project=project,
+            repository=repository,
             chunk_documents=[opensearch_doc],
             id_field="chunk_id"
         )

@@ -70,7 +70,7 @@ class OpenSearchDeleteByFileSchema(BaseModel):
     index_name: str = Field(..., min_length=1, description="Target OpenSearch index name")
     file_ids: List[str] = Field(..., min_length=1, description="List of file_ids to delete")
     routing: Optional[str] = Field(default=None, description="OpenSearch routing key")
-    project_id: Optional[str] = Field(default=None, description="Project ID for logical isolation in Pool mode")
+    repository_id: Optional[str] = Field(default=None, description="Repository ID for logical isolation in Pool mode")
 
 class OpenSearchSyncSchema(BaseModel):
     """Schema encapsulating parameters required for OpenSearch bulk indexing."""
@@ -86,20 +86,20 @@ class OpenSearchSchemaFactory:
     """Factory responsible for evaluating business/plan logic and returning OpenSearch schemas."""
 
     @staticmethod
-    def _resolve_tenant_routing(project) -> tuple[str, Optional[str], bool]:
+    def _resolve_tenant_routing(repository) -> tuple[str, Optional[str], bool]:
         """Resolves tenant index_name, routing_key, and silo/pool isolation mode.
 
         Index naming strategy:
-        - Enterprise (Silo): Dedicated index per project -> idx_silo_{project_id}_{model_slug}
+        - Enterprise (Silo): Dedicated index per project -> idx_silo_{repository_id}_{model_slug}
         - Standard/Pro/Free (Pool): Shared index grouped by embedding model -> idx_pool_shared_{model_slug}
         """
-        plan = getattr(project, "subscription_plan", "free").lower()
-        project_id = str(project.id)
+        plan = getattr(repository, "subscription_plan", "free").lower()
+        repository_id = str(repository.id)
 
         # 1. Safely retrieve embedding configuration to avoid RelatedObjectDoesNotExist exception
         raw_model_name = "text_embedding_3_small"
         try:
-            embedding_config = getattr(project, "embedding", None)
+            embedding_config = getattr(repository, "embedding", None)
             if embedding_config:
                 # Extract model from parameters dictionary or fallback to config name
                 parameters = embedding_config.parameters or {}
@@ -114,11 +114,11 @@ class OpenSearchSchemaFactory:
 
         # 3. Silo Mode: Only top-tier Enterprise plans get a dedicated index to prevent shard explosion
         if plan == "enterprise":
-            return f"idx_silo_{project_id}_{model_slug}", None, True
+            return f"idx_silo_{repository_id}_{model_slug}", None, True
 
         # 4. Pool Mode: Pro and Free plans share index pools grouped strictly by embedding model slug
         index_name = f"idx_pool_shared_{model_slug}"
-        routing_key = f"proj_{project_id}"  # Route by project_id to optimize shard-level search performance
+        routing_key = f"repo_{repository_id}"  # Route by repository_id to optimize shard-level search performance
 
         return index_name, routing_key, False
 
@@ -139,13 +139,13 @@ class OpenSearchSchemaFactory:
     @classmethod
     def build_create_index_schema(
         cls,
-        project,
+        repository,
         dimension: int = 1536,
         shards: int = 1,
         replicas: int = 1
     ) -> OpenSearchCreateIndexSchema:
         """Builds schema for creating an OpenSearch index with proper kNN mapping."""
-        index_name, _, _ = cls._resolve_tenant_routing(project)
+        index_name, _, _ = cls._resolve_tenant_routing(repository)
 
         return OpenSearchCreateIndexSchema(
             index_name=index_name,
@@ -157,14 +157,14 @@ class OpenSearchSchemaFactory:
     @classmethod
     def build_search_schema(
         cls,
-        project,
+        repository,
         query_text: str,
         query_vector: List[float],
         mode: str = "question",
         top_k: int = 5
     ) -> OpenSearchSearchSchema:
-        index_name, routing_key, is_silo = cls._resolve_tenant_routing(project)
-        project_id = str(project.id)
+        index_name, routing_key, is_silo = cls._resolve_tenant_routing(repository)
+        repository_id = str(repository.id)
 
         pipeline_map = {
             "question": "rrf_question_oriented",
@@ -190,7 +190,7 @@ class OpenSearchSchemaFactory:
             query_body["query"] = {
                 "bool": {
                     "must": [{"hybrid": {"queries": hybrid_queries}}],
-                    "filter": [{"term": {"project_id": project_id}}]
+                    "filter": [{"term": {"repository_id": repository_id}}]
                 }
             }
 
@@ -219,33 +219,33 @@ class OpenSearchSchemaFactory:
     @classmethod
     def build_delete_by_file_schema(
         cls,
-        project,
+        repository,
         file_ids: List[str]
     ) -> OpenSearchDeleteByFileSchema:
         """Builds schema for deleting documents by file_ids using query."""
-        index_name, routing_key, is_silo = cls._resolve_tenant_routing(project)
-        project_id = str(project.id)
+        index_name, routing_key, is_silo = cls._resolve_tenant_routing(repository)
+        repository_id = str(repository.id)
 
         return OpenSearchDeleteByFileSchema(
             index_name=index_name,
             file_ids=[str(fid) for fid in file_ids],
             routing=routing_key,
-            project_id=None if is_silo else project_id
+            repository_id=None if is_silo else repository_id
         )
 
     @classmethod
     def build_sync_schema(
         cls,
-        project,
+        repository,
         chunk_documents: List[Dict[str, Any]],
         id_field: str = "chunk_id"
     ) -> OpenSearchSyncSchema:
-        index_name, routing_key, _ = cls._resolve_tenant_routing(project)
+        index_name, routing_key, _ = cls._resolve_tenant_routing(repository)
 
-        # Inject project_id into each document to ensure tenant isolation in Pool mode
-        project_id = str(project.id)
+        # Inject repository_id into each document to ensure tenant isolation in Pool mode
+        repository_id = str(repository.id)
         for doc in chunk_documents:
-            doc["project_id"] = project_id
+            doc["repository_id"] = repository_id
 
         return OpenSearchSyncSchema(
             index_name=index_name,

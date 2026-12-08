@@ -51,7 +51,7 @@ class OpenSearchService:
                 },
                 "properties": {
                     # 1. Tenant & Identifier Metadata
-                    "project_id": {"type": "keyword"},
+                    "repository_id": {"type": "keyword"},
                     "file_id": {"type": "keyword"},
                     "chunk_id": {"type": "keyword"},
 
@@ -223,13 +223,13 @@ class OpenSearchService:
 
         terms_query = {"terms": {"file_id": schema.file_ids}}
 
-        if schema.project_id:
+        if schema.repository_id:
             query_body = {
                 "conflicts": "proceed",
                 "query": {
                     "bool": {
                         "must": [terms_query],
-                        "filter": [{"term": {"project_id": schema.project_id}}]
+                        "filter": [{"term": {"repository_id": schema.repository_id}}]
                     }
                 }
             }

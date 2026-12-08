@@ -63,7 +63,6 @@ def process_concept_synthesis_task(event_type: str, payload: dict):
         return
 
     embedding_config = EmbeddingConfigService.get_embedding_config('SearchEmbedding')
-    embedding_config_params = embedding_config.parameters or {}
 
     target_question = chunk.alignment.targetQuestion if chunk.alignment else ""
     concept_text = f"{chunk.concept.title} {chunk.concept.description}".strip() if chunk.concept else ""
@@ -83,12 +82,18 @@ def process_concept_synthesis_task(event_type: str, payload: dict):
     }
 
     embedding_payload = {
-        'provider_id': None,
-        'embedding_name': embedding_config.name,
-        'embedding_role': embedding_config.role,
-        'parameters': embedding_config_params,
-        'input_text': input_texts,
-        'use_batch': payload.get('is_premium', True),
+        "type": embedding_config.role,
+        "config": {
+            "model": embedding_config.model,
+            "provider": embedding_config.provider,
+            'parameters': embedding_config.parameters or {},
+        },
+        "payload": {
+            'input_text': input_texts,
+            # TODO: is_premium is not implemented in the embedding service yet,
+            # TODO: but we can pass it for future use.
+            'use_batch': payload.get('is_premium', True),
+        },
         'next_event_type': ProcessVectorStorage.name,
         'next_event_payload': next_event_payload,
         'next_event_queue': ProcessVectorStorage.queue,
@@ -148,7 +153,7 @@ def process_triples_extractor_task(event_type: str, payload: dict):
     agent_config = AgentConfigService.get_agent_config('SynthesizeConceptAgent')
 
     payload = {
-        "type": agent_config.name,
+        "type": agent_config.role,
         "config": {
             "model": agent_config.model,
             "provider": agent_config.provider,
@@ -261,7 +266,7 @@ def process_repository_chunk_task(event_type: str, payload: dict):
     agent_config = AgentConfigService.get_agent_config('ExtractKeywordsAgent')
 
     payload = {
-        "type": agent_config.name,
+        "type": agent_config.role,
         "config": {
             "model": agent_config.model,
             "provider": agent_config.provider,
