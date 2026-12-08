@@ -54,6 +54,21 @@ class CanvasGraphAPIView(APIView):
 
         return Response(data)
 
+    async def put(self, request, canvasId):
+        try:
+            data = await sync_to_async(update_serialized_data_by_id)(
+                id=canvasId,
+                data=request.data,
+                model_class=Canvas,
+                serializer_class=CanvasGraphSerializer,
+                update_serializer_class=CanvasGraphSerializer
+            )
+        except ValidationError as e:
+            return Response(e.detail, status=status.HTTP_400_BAD_REQUEST)
+
+        await sync_to_async(cache.delete)(f'canvas_graph_{canvasId}')
+        return Response(data, status=status.HTTP_200_OK)
+
 
 class CanvasBatchPositionUpdateAPIView(APIView):
 

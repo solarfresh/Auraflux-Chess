@@ -7,6 +7,7 @@ from .constants import EdgeType, HandlePosition, HandleType, NodeType
 
 class Canvas(BaseModel):
     title = models.CharField(max_length=255)
+    viewport = models.JSONField(default=dict, blank=True, null=True)
 
 
 class Node(BaseModel):

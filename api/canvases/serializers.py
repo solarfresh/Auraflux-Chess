@@ -155,7 +155,7 @@ class CanvasGraphSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Canvas
-        fields = ['id', 'title', 'nodes', 'edges']
+        fields = ['id', 'title', 'viewport', 'nodes', 'edges']
 
 
 class BatchDeleteNodeSerializer(serializers.Serializer):
