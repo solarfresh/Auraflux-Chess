@@ -215,9 +215,9 @@ class RepositoryFileDetailView(APIView):
                 status=status.HTTP_404_NOT_FOUND
             )
 
-        if file_info["project"]:
+        if file_info["repository"]:
             try:
-                await sync_to_async(self._delete_opensearch_docs)(file_info["project"], file_id)
+                await sync_to_async(self._delete_opensearch_docs)(file_info["repository"], file_id)
             except Exception as e:
                 logger.warning(f"Failed to delete OpenSearch docs for file_id {file_id}: {str(e)}")
 
@@ -246,19 +246,19 @@ class RepositoryFileDetailView(APIView):
         file_info = {
             "file_path": file_record.file_path,
             "storage_type": file_record.storage_type,
-            "project": file_record.repository
+            "repository": file_record.repository
         }
 
         file_record.delete()
 
         return file_info, None
 
-    def _delete_opensearch_docs(self, project_obj, file_id: str):
+    def _delete_opensearch_docs(self, repository_obj, file_id: str):
         """Helper method to delete OpenSearch documents synchronously."""
         opensearch_service = OpenSearchService(client=get_opensearch_client())
 
         schema = OpenSearchSchemaFactory.build_delete_by_file_schema(
-            project=project_obj,
+            repository=repository_obj,
             file_ids=[file_id]
         )
         opensearch_service.delete_by_file_ids(schema)
