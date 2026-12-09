@@ -99,6 +99,8 @@ class OpenSearchSchemaFactory:
         # 1. Safely retrieve embedding configuration to avoid RelatedObjectDoesNotExist exception
         raw_model_name = "text_embedding_3_small"
         try:
+            # TODO: the correct config will be obtained once member system is done
+            # TODO: currently, we can not obtain config from repository
             embedding_config = getattr(repository, "embedding", None)
             if embedding_config:
                 # Extract model from parameters dictionary or fallback to config name

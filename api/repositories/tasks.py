@@ -89,7 +89,7 @@ def process_concept_synthesis_task(event_type: str, payload: dict):
             'parameters': embedding_config.parameters or {},
         },
         "payload": {
-            'input_text': input_texts,
+            'texts': input_texts,
             # TODO: is_premium is not implemented in the embedding service yet,
             # TODO: but we can pass it for future use.
             'use_batch': payload.get('is_premium', True),
