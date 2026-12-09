@@ -36,11 +36,12 @@ class NodeHandleSerializer(serializers.ModelSerializer):
 class NodeSerializer(serializers.ModelSerializer):
     position = serializers.SerializerMethodField()
     type = serializers.CharField(source='node_type')
+    sourceRef = serializers.JSONField(source='source_ref', required=False, allow_null=True)
     handles = NodeHandleSerializer(many=True, read_only=True)
 
     class Meta:
         model = Node
-        fields = ['id', 'label', 'type', 'content', 'position', 'status', 'rationale', 'handles']
+        fields = ['id', 'label', 'type', 'content', 'position', 'sourceRef', 'status', 'rationale', 'handles']
 
     def get_position(self, obj):
         return {'x': obj.pos_x, 'y': obj.pos_y}
@@ -48,12 +49,13 @@ class NodeSerializer(serializers.ModelSerializer):
 
 class NodeCreateSerializer(serializers.ModelSerializer):
     type = serializers.CharField(source='node_type')
+    sourceRef = serializers.JSONField(source='source_ref', required=False, allow_null=True)
     position = serializers.DictField(write_only=True)
     temp_id = serializers.CharField(required=False, allow_blank=True, allow_null=True, write_only=True)
 
     class Meta:
         model = Node
-        fields = ['label', 'type', 'position', 'content', 'status', 'rationale', 'temp_id']
+        fields = ['label', 'type', 'position', 'content', 'sourceRef', 'status', 'rationale', 'temp_id']
 
     def create(self, validated_data):
         position = validated_data.pop('position')
@@ -74,14 +76,16 @@ class NodeCreateSerializer(serializers.ModelSerializer):
 
 class NodeUpdateSerializer(serializers.ModelSerializer):
     type = serializers.CharField(source='node_type')
+    sourceRef = serializers.JSONField(source='source_ref', required=False, allow_null=True)
 
     class Meta:
         model = Node
-        fields = ['label', 'type', 'content', 'status', 'rationale']
+        fields = ['label', 'type', 'content', 'sourceRef', 'status', 'rationale']
         extra_kwargs = {
             'label': {'required': False, 'allow_blank': False},
             'type': {'required': False, 'allow_blank': False},
             'content': {'required': False, 'allow_blank': True, 'allow_null': True},
+            'sourceRef': {'required': False, 'allow_null': True},
             'status': {'required': False, 'allow_blank': False},
             'rationale': {'required': False, 'allow_blank': True, 'allow_null': True},
         }
@@ -151,7 +155,7 @@ class CanvasGraphSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Canvas
-        fields = ['id', 'title', 'nodes', 'edges']
+        fields = ['id', 'title', 'viewport', 'nodes', 'edges']
 
 
 class BatchDeleteNodeSerializer(serializers.Serializer):

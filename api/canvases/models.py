@@ -7,6 +7,7 @@ from .constants import EdgeType, HandlePosition, HandleType, NodeType
 
 class Canvas(BaseModel):
     title = models.CharField(max_length=255)
+    viewport = models.JSONField(default=dict, blank=True, null=True)
 
 
 class Node(BaseModel):
@@ -14,6 +15,7 @@ class Node(BaseModel):
     label = models.CharField(max_length=255)
     node_type = models.CharField(max_length=20, choices=NodeType.choices, default=NodeType.CONCEPT)
     content = models.TextField(blank=True, null=True)
+    source_ref = models.JSONField(default=dict, blank=True, null=True)
     pos_x = models.FloatField()
     pos_y = models.FloatField()
     status = models.CharField(max_length=20, choices=EntityStatus.choices, default=EntityStatus.ACTIVE)

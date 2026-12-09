@@ -13,9 +13,11 @@ PACKAGE_LIST = [
     'agents',
     'iam',
     'canvases',
+    'embeddings',
     'messaging',
     'projects',
     'realtime',
+    'repositories',
     'services'
 ]
 

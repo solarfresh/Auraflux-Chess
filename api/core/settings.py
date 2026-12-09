@@ -36,10 +36,12 @@ INSTALLED_APPS = [
 
     # Local apps
     'agents.apps.AgentsConfig',
+    'embeddings.apps.EmbeddingsConfig',
     'canvases.apps.CanvasesConfig',
     'messaging.apps.MessagingConfig',
     'projects.apps.ProjectsConfig',
-    'realtime.apps.RealtimeConfig'
+    'realtime.apps.RealtimeConfig',
+    'repositories.apps.RepositoriesConfig'
 ]
 
 MIDDLEWARE = [
