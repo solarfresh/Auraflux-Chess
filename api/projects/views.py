@@ -1,3 +1,5 @@
+from django.db import transaction
+from django.shortcuts import get_object_or_404
 import logging
 
 from adrf.views import APIView
@@ -10,11 +12,12 @@ from projects.models import Project
 from projects.serializers import ProjectSerializer
 from rest_framework import status
 from rest_framework.response import Response
+from services.project_service import ProjectDeletionService
 
 logger = logging.getLogger(__name__)
 
 
-class ProjectListCreateAPIView(APIView):
+class ProjectListAPIView(APIView):
     """
     Handles the listing and creation of projects.
     """
@@ -71,3 +74,29 @@ class ProjectListCreateAPIView(APIView):
             return Response(errors, status=status.HTTP_400_BAD_REQUEST)
 
         return Response(data, status=status.HTTP_201_CREATED)
+
+
+class ProjectDetailAPIView(APIView):
+    """
+    Handles the retrieval and deletion of a project.
+    """
+    permission_classes = [HasRequiredScope]
+
+    def get_permissions(self):
+        if self.request.method == 'GET':
+            self.required_scope = 'mull:read'
+        elif self.request.method == 'DELETE':
+            self.required_scope = 'mull:write'
+
+    @extend_schema(
+        summary="Delete a project",
+        description="Deletes a project and its associated resources.",
+        responses={204: None}
+    )
+    async def delete(self, request, pk, *args, **kwargs):
+        project = await sync_to_async(get_object_or_404)(Project, pk=pk)
+
+        deletion_service = ProjectDeletionService()
+        await sync_to_async(deletion_service.delete_project)(project)
+
+        return Response(status=status.HTTP_204_NO_CONTENT)
