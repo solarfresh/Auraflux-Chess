@@ -4,7 +4,7 @@ import logging
 
 from adrf.views import APIView
 from asgiref.sync import sync_to_async
-from core.utils import create_serialized_data, get_serialized_data
+from core.utils import get_serialized_data
 from drf_spectacular.utils import (OpenApiParameter, OpenApiResponse,
                                    extend_schema)
 from iam.permissions import HasRequiredScope
@@ -12,7 +12,7 @@ from projects.models import Project
 from projects.serializers import ProjectSerializer
 from rest_framework import status
 from rest_framework.response import Response
-from services.project_service import ProjectDeletionService
+from services.project_service import ProjectCreationService, ProjectDeletionService
 
 logger = logging.getLogger(__name__)
 
@@ -57,7 +57,7 @@ class ProjectListAPIView(APIView):
 
     @extend_schema(
         summary="Create a new project",
-        description="Creates a new project using the provided data.",
+        description="Creates a new project along with default Canvas and Repository using ProjectCreationService.",
         request=ProjectSerializer,
         responses={
             201: ProjectSerializer,
@@ -68,12 +68,24 @@ class ProjectListAPIView(APIView):
         user = request.user
         payload = request.data
 
-        try:
-            data = await sync_to_async(create_serialized_data)(payload, ProjectSerializer, user_id=str(user.id))
-        except ValueError as errors:
-            return Response(errors, status=status.HTTP_400_BAD_REQUEST)
+        serializer = ProjectSerializer(data=payload)
+        is_valid = await sync_to_async(serializer.is_valid)()
+        if not is_valid:
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-        return Response(data, status=status.HTTP_201_CREATED)
+        creation_service = ProjectCreationService()
+        try:
+            val_data = serializer.validated_data
+            data_dict = dict(val_data) if isinstance(val_data, dict) else {}
+            project = await sync_to_async(creation_service.create_project)(
+                validated_data=data_dict,
+                user_id=str(user.id)
+            )
+            response_serializer = ProjectSerializer(project)
+            return Response(response_serializer.data, status=status.HTTP_201_CREATED)
+        except Exception as e:
+            logger.error(f"Failed to create project: {str(e)}")
+            return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class ProjectDetailAPIView(APIView):
