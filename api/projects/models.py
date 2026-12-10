@@ -5,6 +5,7 @@ from core.models import BaseModel
 from django.contrib.auth import get_user_model
 from django.db import models
 from canvases.models import Canvas
+from repositories.models import Repository
 
 
 class Project(BaseModel):
@@ -29,7 +30,7 @@ class Project(BaseModel):
 
     # Repository foreign key relation
     repository = models.ForeignKey(
-        'repositories.Repository',
+        Repository,
         on_delete=models.SET_NULL,
         null=True,
         blank=True,

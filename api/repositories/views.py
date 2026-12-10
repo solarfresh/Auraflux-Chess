@@ -15,9 +15,8 @@ from repositories.serializers import RepositoryFileSerializer
 from rest_framework import status
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
-from services.opensearch import (OpenSearchSchemaFactory, OpenSearchService,
-                                 get_opensearch_client)
 from services.storage import FileStorageService
+from services.repository_service import RepositoryService
 
 logger = logging.getLogger(__name__)
 
@@ -202,8 +201,9 @@ class RepositoryFileDetailView(APIView):
 
     async def delete(self, request, repository_id, file_id, *args, **kwargs):
         user = request.user
+        repo_service = RepositoryService()
 
-        file_info, error_msg = await sync_to_async(self._get_and_delete_file)(
+        file_info, error_msg = await sync_to_async(repo_service.get_and_delete_file)(
             user_id=str(user.id),
             repository_id=repository_id,
             file_id=file_id
@@ -215,50 +215,7 @@ class RepositoryFileDetailView(APIView):
                 status=status.HTTP_404_NOT_FOUND
             )
 
-        if file_info["repository"]:
-            try:
-                await sync_to_async(self._delete_opensearch_docs)(file_info["repository"], file_id)
-            except Exception as e:
-                logger.warning(f"Failed to delete OpenSearch docs for file_id {file_id}: {str(e)}")
-
-        if file_info["file_path"]:
-            try:
-                storage_service = FileStorageService()
-                await sync_to_async(storage_service.delete_file)(file_info["file_path"])
-            except Exception as e:
-                logger.warning(f"Failed to delete physical file from storage: {str(e)}")
-
         return Response(
             {"message": "File deleted successfully.", "id": file_id},
             status=status.HTTP_200_OK
         )
-
-    def _get_and_delete_file(self, user_id: str, repository_id: str, file_id: str):
-        try:
-            file_record = RepositoryFile.objects.select_related("repository").get(
-                id=file_id,
-                repository_id=repository_id,
-                user_id=user_id
-            )
-        except RepositoryFile.DoesNotExist:
-            return None, "File not found or permission denied."
-
-        file_info = {
-            "file_path": file_record.file_path,
-            "storage_type": file_record.storage_type,
-            "repository": file_record.repository
-        }
-
-        file_record.delete()
-
-        return file_info, None
-
-    def _delete_opensearch_docs(self, repository_obj, file_id: str):
-        """Helper method to delete OpenSearch documents synchronously."""
-        opensearch_service = OpenSearchService(client=get_opensearch_client())
-
-        schema = OpenSearchSchemaFactory.build_delete_by_file_schema(
-            repository=repository_obj,
-            file_ids=[file_id]
-        )
-        opensearch_service.delete_by_file_ids(schema)

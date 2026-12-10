@@ -18,12 +18,14 @@ def create_repository_file(db, create_project):
     """
     Creates a complete RepositoryFile database entry backed by an existing Project.
     """
+    from repositories.models import Repository
+    repository = Repository.objects.create(name="Test Repo", description="Test Description")
     return RepositoryFile.objects.create(
         file_name="test_concept_document.pdf",
         file_size="1.2 MB",
         file_type=SupportedFileType.PDF,
         status=ProcessStatus.PROCESSING,
-        project=create_project,
+        repository=repository,
         user_id=uuid.uuid4()
     )
 

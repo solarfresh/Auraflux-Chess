@@ -1,6 +1,7 @@
 from django.urls import path
-from projects.views import ProjectListCreateAPIView
+from projects.views import ProjectDetailAPIView, ProjectListAPIView
 
 urlpatterns = [
-    path('', ProjectListCreateAPIView.as_view(), name='project-list-create'),
+    path('', ProjectListAPIView.as_view(), name='project-list-create'),
+    path('<uuid:pk>/', ProjectDetailAPIView.as_view(), name='project-detail'),
 ]
