@@ -1,9 +1,9 @@
 import logging
 from typing import Optional
+
 from django.db import transaction
-from services.repository_service import RepositoryService
 from repositories.models import RepositoryFile
-from canvases.models import Canvas
+from services.repository_service import RepositoryService
 
 logger = logging.getLogger(__name__)
 
