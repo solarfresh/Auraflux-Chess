@@ -6,8 +6,8 @@ from canvases.serializers import (CanvasGraphImportSerializer, EdgeSerializer,
                                   NodeSerializer)
 from core.celery_app import celery_app
 from core.constants import EntityStatus, ProcessStatus
-from messaging.constants import (AgentRequest, NodeActionPersistence,
-                                 NodeActionRequest)
+from messaging.constants import (NodeActionPersistence, NodeActionRequest,
+                                 OrchestratorRequest)
 from messaging.tasks import publish_event
 from realtime.constants import RealtimeEventType
 from realtime.utils import broadcast_event
@@ -49,17 +49,27 @@ def handle_node_action_request(event_type: str, payload: dict):
             nearby_context_lines.append(f"- [{neighbor.node_type}] {neighbor.label}: {neighbor.content}")
         nearby_context = "\n".join(nearby_context_lines)
 
-    # Retrieve agent configuration via AgentConfigService with fallback support
-    agent_config = AgentConfigService.get_agent_config(action_type)
-
-    payload = {
-        "type": action_type,
-        "config": {
+    # TODO: manage action->agents mapping in DB instead of hardcoding here.
+    # configs: one group per agent; Chess owns AgentConfig info
+    action_agents = {
+        "QueryExplore": ["ForwardExplorationQueryAgent", "GraphQueryAgent"],
+        "SignalProbe": ["SignalProbingQueryAgent", "GraphQueryAgent"],
+    }
+    agent_names = action_agents.get(action_type, [action_type])
+    configs = {}
+    for agent_name in agent_names:
+        agent_config = AgentConfigService.get_agent_config(agent_name)
+        configs[agent_name] = {
             "model": agent_config.model,
             "provider": agent_config.provider,
             "lang": agent_config.lang
-        },
+        }
+
+    payload = {
+        "type": "graph",
+        "configs": configs,
         "payload": {
+            "action_type": action_type,
             "source_node": {
                 "id": str(node.id),
                 "label": node.label,
@@ -77,9 +87,9 @@ def handle_node_action_request(event_type: str, payload: dict):
     }
 
     publish_event.delay(
-        event_type=AgentRequest.name,
+        event_type=OrchestratorRequest.name,
         payload=payload,
-        queue=AgentRequest.queue
+        queue=OrchestratorRequest.queue
     )
 
 
