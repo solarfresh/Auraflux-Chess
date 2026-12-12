@@ -97,7 +97,7 @@ def handle_node_action_request(event_type: str, payload: dict):
 def handle_node_action_persistence(event_type: str, payload: dict):
     canvas_id = payload.get('canvas_id')
     session_id = payload.get('session_id')
-    agent_output = payload.get('agent_output', {})
+    orchestrator_output = payload.get('orchestrator_output')
 
     if not canvas_id:
         logger.error("Missing canvas_id in NodeActionPersistence payload")
@@ -106,8 +106,25 @@ def handle_node_action_persistence(event_type: str, payload: dict):
     task_id = handle_node_action_persistence.request.id
     logger.info("Task %s: Handling node action persistence for canvas %s with session %s.", task_id, canvas_id, session_id)
 
-    nodes_data = agent_output.get('nodes', {})
-    edges_data = agent_output.get('edges', [])
+    if not orchestrator_output:
+        logger.info("No orchestrator output to persist for canvas %s", canvas_id)
+        broadcast_event(
+            group_name="broadcast_global_group",
+            event_type=RealtimeEventType.NODE_ACTION_PERSISTED,
+            payload={
+                "status": ProcessStatus.SUCCESS.value.lower(),
+                "payload": {
+                    "canvas_id": str(canvas_id),
+                    "session_id": session_id,
+                    "persisted_nodes": [],
+                    "persisted_edges": []
+                }
+            }
+        )
+        return
+
+    nodes_data = orchestrator_output.get('nodes', {})
+    edges_data = orchestrator_output.get('edges', [])
 
     if isinstance(nodes_data, dict):
         nodes_data = list(nodes_data.values())
