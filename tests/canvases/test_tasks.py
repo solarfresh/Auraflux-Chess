@@ -1,7 +1,8 @@
 import pytest
 from unittest.mock import patch
 from canvases.models import Canvas, Node
-from canvases.tasks import handle_node_action_request
+from canvases.tasks import (handle_node_action_persistence,
+                            handle_node_action_request)
 from messaging.constants import NodeActionPersistence, OrchestratorRequest
 
 @pytest.mark.django_db
@@ -61,3 +62,18 @@ def test_handle_node_action_request_node_not_found(mock_publish_delay):
     handle_node_action_request("NodeActionRequest", payload)
 
     mock_publish_delay.assert_not_called()
+
+
+@pytest.mark.django_db
+@patch("canvases.tasks.broadcast_event")
+def test_persistence_none_output_broadcasts_empty(mock_broadcast):
+    canvas = Canvas.objects.create(title="Test Canvas")
+    handle_node_action_persistence("NodeActionPersistence", {
+        "canvas_id": str(canvas.id),
+        "session_id": "sess-123",
+        "orchestrator_output": None,
+    })
+    mock_broadcast.assert_called_once()
+    payload = mock_broadcast.call_args[1]["payload"]["payload"]
+    assert payload["persisted_nodes"] == []
+    assert payload["persisted_edges"] == []
