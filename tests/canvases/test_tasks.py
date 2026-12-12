@@ -2,7 +2,7 @@ import pytest
 from unittest.mock import patch
 from canvases.models import Canvas, Node
 from canvases.tasks import handle_node_action_request
-from messaging.constants import AgentRequest, NodeActionPersistence
+from messaging.constants import NodeActionPersistence, OrchestratorRequest
 
 @pytest.mark.django_db
 @patch("messaging.tasks.publish_event.delay")
@@ -30,11 +30,13 @@ def test_handle_node_action_request_success(mock_publish_delay):
     mock_publish_delay.assert_called_once()
     called_args = mock_publish_delay.call_args[1]
 
-    assert called_args["event_type"] == AgentRequest.name
-    assert called_args["queue"] == AgentRequest.queue
+    assert called_args["event_type"] == OrchestratorRequest.name
+    assert called_args["queue"] == OrchestratorRequest.queue
 
     published_payload = called_args["payload"]
-    assert published_payload["type"] == "DecompositionAgent"
+    assert published_payload["type"] == "graph"
+    assert set(published_payload["configs"]) == {"DecompositionAgent"}
+    assert published_payload["payload"]["action_type"] == "DecompositionAgent"
     assert published_payload["payload"]["source_node"]["id"] == str(node.id)
     assert published_payload["payload"]["source_node"]["label"] == "Test Node"
     assert published_payload["payload"]["source_node"]["type"] == "llm"
