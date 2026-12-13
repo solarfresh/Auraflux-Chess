@@ -201,7 +201,8 @@ def handle_node_action_persistence(event_type: str, payload: dict):
                 "status": ProcessStatus.ERROR.value.lower(),
                 "payload": {
                     "error": str(e),
-                    "canvas_id": str(canvas_id)
+                    "canvas_id": str(canvas_id),
+                    "session_id": session_id
                 }
             }
         )

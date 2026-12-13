@@ -77,3 +77,21 @@ def test_persistence_none_output_broadcasts_empty(mock_broadcast):
     payload = mock_broadcast.call_args[1]["payload"]["payload"]
     assert payload["persisted_nodes"] == []
     assert payload["persisted_edges"] == []
+
+
+@pytest.mark.django_db
+@patch("canvases.tasks.CanvasGraphImportSerializer", side_effect=Exception("import failed"))
+@patch("canvases.tasks.broadcast_event")
+def test_persistence_error_broadcasts_session_id(mock_broadcast, mock_serializer):
+    canvas = Canvas.objects.create(title="Test Canvas")
+    with pytest.raises(Exception, match="import failed"):
+        handle_node_action_persistence("NodeActionPersistence", {
+            "canvas_id": str(canvas.id),
+            "session_id": "sess-123",
+            "orchestrator_output": {"nodes": {}, "edges": []},
+        })
+    mock_broadcast.assert_called_once()
+    payload = mock_broadcast.call_args[1]["payload"]["payload"]
+    assert payload["canvas_id"] == str(canvas.id)
+    assert payload["session_id"] == "sess-123"
+    assert payload["error"] == "import failed"
