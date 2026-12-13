@@ -55,6 +55,7 @@ def handle_node_action_request(event_type: str, payload: dict):
         "QueryExplore": ["ForwardExplorationQueryAgent", "GraphAgent"],
         "QueryProbe": ["SignalProbingQueryAgent", "GraphAgent"],
         "ConceptProbe": ["ConceptProbeAgent", "GraphAgent"],
+        "ConceptExplore": ["ConceptExploreAgent", "GraphAgent"],
     }
     agent_names = action_agents.get(action_type, [action_type])
     configs = {}
