@@ -42,3 +42,32 @@ pip install -r api/requirements.txt
 python api/manage.py migrate
 python api/manage.py runserver
 ```
+
+## Docker
+
+The backend ships with a multi-stage `Dockerfile` (Python 3.14 slim, Cython
+extensions built in the builder stage, `auraflux-core` installed from GitHub)
+and a `docker-compose.yml` with two services sharing one image:
+
+| Service | Command | Notes |
+| :--- | :--- | :--- |
+| `chess` | `uvicorn core.asgi:application --host 0.0.0.0 --port 8000` | API server, published as `8003:8000`. |
+| `worker_chess` | `celery -A core.celery_app:celery_app worker -Q celery,chess -c 2` | Celery worker for canvas/agent tasks. |
+
+Both services mount `./api` for live code changes, read `docker-vars.env`
+plus a local `docker-vars.override.env`, and join the external
+`auraflux_network` shared with the other Auraflux services.
+
+```bash
+# 1. Create the shared network once (if it does not exist yet)
+docker network create auraflux_network
+
+# 2. Fill in docker-vars.env, and put local secrets in docker-vars.override.env
+
+# 3. Build and start API + worker
+docker compose up --build
+```
+
+Environment variables in `docker-vars.env` cover Django settings, the
+PostgreSQL database, Redis/Celery, and OpenSearch. Keep real secrets in
+`docker-vars.override.env`, not in the committed file.
