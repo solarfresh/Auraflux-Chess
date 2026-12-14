@@ -20,11 +20,11 @@ def active_node(db):
 async def post_action(client, url, action_type, **headers):
     # AsyncAPIClient.post resolves to Django's AsyncClient.post, which
     # re-encodes the body as multipart; generic() preserves content type.
-    return await client.generic(
-        "POST",
+    return await client.post(
         url,
         data=json.dumps({"actionType": action_type}),
         content_type="application/json",
+        headers={"Content-Type": "application/json"},
         **headers,
     )
 
