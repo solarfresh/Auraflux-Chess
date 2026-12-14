@@ -16,10 +16,8 @@ def active_node(db):
     return canvas, node
 
 
-async def post_action(client, url, action_type, **headers):
-    return await client.post(
-        url, {"actionType": action_type}, **headers
-    )
+async def post_action(client, url, action_type, headers=None):
+    return await client.post(url, {"actionType": action_type}, headers=headers or {})
 
 
 def action_url(canvas, node):
@@ -33,7 +31,7 @@ async def test_node_action_accepted_with_session_header(authenticated_api_client
     with patch("canvases.views.publish_event") as publish:
         response = await post_action(
             authenticated_api_client, action_url(canvas, node),
-            "QueryExplore", HTTP_X_SESSION_ID="session-123",
+            "QueryExplore", headers={"X-Session-ID": "session-123"},
         )
     assert response.status_code == 202
     assert response.data["sessionId"] == "session-123"
