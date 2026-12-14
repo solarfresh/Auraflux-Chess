@@ -28,14 +28,17 @@ def pytest_configure(config):
 # -------------------------------------------------------------------------
 
 @pytest.fixture
-def authenticated_api_client(test_user):
+def authenticated_api_client():
     """
-    Provides an adrf / rest_framework API Client injected with pre-verified
-    credentials acting as the logged-in target user context.
+    Provides an adrf AsyncAPIClient with a mock authenticated user whose
+    has_scope grants every scope, for testing async views.
     """
-    from rest_framework.test import APIClient
-    client = APIClient()
-    client.force_authenticate(user=test_user)
+    from adrf.test import AsyncAPIClient
+    client = AsyncAPIClient()
+    user = MagicMock()
+    user.is_authenticated = True
+    user.has_scope = MagicMock(return_value=True)
+    client.force_authenticate(user=user)
     return client
 
 
