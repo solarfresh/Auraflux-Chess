@@ -34,9 +34,9 @@ class RepositoryFileView(APIView):
 
     def get_permissions(self):
         if self.request.method == 'GET':
-            self.required_scope = 'mull:read'
+            self.required_scope = 'chess:read'
         elif self.request.method == 'POST':
-            self.required_scope = 'mull:write'
+            self.required_scope = 'chess:write'
         return super().get_permissions()
 
     async def get(self, request, repository_id, *args, **kwargs):
@@ -196,9 +196,9 @@ class RepositoryFileDetailView(APIView):
 
     def get_permissions(self):
         if self.request.method == 'GET':
-            self.required_scope = 'mull:read'
+            self.required_scope = 'chess:read'
         elif self.request.method in ['PUT', 'PATCH', 'DELETE']:
-            self.required_scope = 'mull:write'
+            self.required_scope = 'chess:write'
         return super().get_permissions()
 
     async def delete(self, request, repository_id, file_id, *args, **kwargs):

@@ -26,9 +26,9 @@ class ProjectListAPIView(APIView):
 
     def get_permissions(self):
         if self.request.method == 'GET':
-            self.required_scope = 'mull:read'
+            self.required_scope = 'chess:read'
         elif self.request.method == 'POST':
-            self.required_scope = 'mull:write'
+            self.required_scope = 'chess:write'
         return super().get_permissions()
 
     @extend_schema(
@@ -97,9 +97,9 @@ class ProjectDetailAPIView(APIView):
 
     def get_permissions(self):
         if self.request.method == 'GET':
-            self.required_scope = 'mull:read'
+            self.required_scope = 'chess:read'
         elif self.request.method == 'DELETE':
-            self.required_scope = 'mull:write'
+            self.required_scope = 'chess:write'
         return super().get_permissions()
 
     @extend_schema(
