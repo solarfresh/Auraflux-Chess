@@ -1,29 +1,18 @@
 ## Summary
 
-<!-- What this PR does, in one or two sentences. -->
-
-Related issue: #
-
-## Scope
-
-- In scope:
-- Out of scope:
+<!-- What this PR does and why, in full context for a reader who was not
+     part of the discussion. Link the issue or tracker item it belongs to. -->
 
 ## Changes
 
-<!-- List each change. One task per commit; keep the diff minimal and limited to this task. -->
-
--
+<!-- List each change with enough detail to review without guessing:
+     which files, what behavior changed, and why this approach. -->
 
 ## Tests
 
-<!-- What was run and the result. -->
+<!-- What was run and the result. State explicitly what was NOT verified
+     (e.g. frontend build, visual check, tests in another environment). -->
 
-- [ ] Existing tests pass
-- [ ] New tests added where behavior changed
+## Notes
 
-## Review checklist
-
-- [ ] Minimal diff: existing structure, naming, and style preserved
-- [ ] One task per commit; each commit diff contains only that task's changes
-- [ ] No unrelated refactoring or formatting changes
+<!-- Follow-ups, known limitations, or decisions deferred. -->
