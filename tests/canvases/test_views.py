@@ -16,6 +16,10 @@ def active_node(db):
     return canvas, node
 
 
+async def post_action(client, url, action_type, headers=None):
+    return await client.post(url, {"actionType": action_type}, headers=headers or {})
+
+
 def action_url(canvas, node):
     return f"/api/canvases/{canvas.pk}/nodes/{node.pk}/actions/"
 
@@ -25,11 +29,9 @@ def action_url(canvas, node):
 async def test_node_action_accepted_with_session_header(authenticated_api_client, active_node):
     canvas, node = active_node
     with patch("canvases.views.publish_event") as publish:
-        response = await authenticated_api_client.post(
-            action_url(canvas, node),
-            {"actionType": "QueryExplore"},
-            format="json",
-            HTTP_X_SESSION_ID="session-123",
+        response = await post_action(
+            authenticated_api_client, action_url(canvas, node),
+            "QueryExplore", headers={"X-Session-ID": "session-123"},
         )
     assert response.status_code == 202
     assert response.data["sessionId"] == "session-123"
@@ -46,8 +48,8 @@ async def test_node_action_accepted_with_session_header(authenticated_api_client
 async def test_node_action_generates_session_id_without_header(authenticated_api_client, active_node):
     canvas, node = active_node
     with patch("canvases.views.publish_event"):
-        response = await authenticated_api_client.post(
-            action_url(canvas, node), {"actionType": "QueryProbe"}, format="json",
+        response = await post_action(
+            authenticated_api_client, action_url(canvas, node), "QueryProbe",
         )
     assert response.status_code == 202
     uuid.UUID(response.data["sessionId"])
@@ -58,27 +60,33 @@ async def test_node_action_generates_session_id_without_header(authenticated_api
 async def test_node_action_missing_node_returns_404(authenticated_api_client, active_node):
     canvas, _ = active_node
     with patch("canvases.views.publish_event") as publish:
-        response = await authenticated_api_client.post(
+        response = await post_action(
+            authenticated_api_client,
             f"/api/canvases/{canvas.pk}/nodes/{uuid.uuid4()}/actions/",
-            {"actionType": "QueryExplore"},
-            format="json",
+            "QueryExplore",
         )
     assert response.status_code == 404
     assert response.data["code"] == "NODE_NOT_FOUND"
     publish.delay.assert_not_called()
 
 
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.asyncio
-async def test_node_action_non_active_node_returns_400(authenticated_api_client, db):
+@pytest.fixture
+def draft_node(db):
     canvas = Canvas.objects.create(title="Test Canvas")
     node = Node.objects.create(
         canvas=canvas, label="Draft", pos_x=0, pos_y=0,
         status=EntityStatus.DRAFT,
     )
+    return canvas, node
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.asyncio
+async def test_node_action_non_active_node_returns_400(authenticated_api_client, draft_node):
+    canvas, node = draft_node
     with patch("canvases.views.publish_event") as publish:
-        response = await authenticated_api_client.post(
-            action_url(canvas, node), {"actionType": "QueryExplore"}, format="json",
+        response = await post_action(
+            authenticated_api_client, action_url(canvas, node), "QueryExplore",
         )
     assert response.status_code == 400
     assert response.data["code"] == "INVALID_STATUS"
@@ -99,8 +107,8 @@ async def test_node_action_without_scope_is_denied(active_node):
     user.has_scope = MagicMock(return_value=False)
     client.force_authenticate(user=user)
     with patch("canvases.views.publish_event") as publish:
-        response = await client.post(
-            action_url(canvas, node), {"actionType": "QueryExplore"}, format="json",
+        response = await post_action(
+            client, action_url(canvas, node), "QueryExplore",
         )
     assert response.status_code == 403
     publish.delay.assert_not_called()
