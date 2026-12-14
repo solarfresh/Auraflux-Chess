@@ -1,3 +1,4 @@
+import uuid
 from unittest.mock import MagicMock
 
 import pytest
@@ -8,6 +9,7 @@ def client_with_scope(granted):
     client = AsyncAPIClient()
     user = MagicMock()
     user.is_authenticated = True
+    user.id = uuid.uuid4()
     user.has_scope = MagicMock(side_effect=lambda scope: granted and scope.startswith("chess:"))
     client.force_authenticate(user=user)
     return client
