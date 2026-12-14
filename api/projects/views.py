@@ -29,6 +29,7 @@ class ProjectListAPIView(APIView):
             self.required_scope = 'mull:read'
         elif self.request.method == 'POST':
             self.required_scope = 'mull:write'
+        return super().get_permissions()
 
     @extend_schema(
         summary="Retrieve project list",
@@ -99,6 +100,7 @@ class ProjectDetailAPIView(APIView):
             self.required_scope = 'mull:read'
         elif self.request.method == 'DELETE':
             self.required_scope = 'mull:write'
+        return super().get_permissions()
 
     @extend_schema(
         summary="Delete a project",

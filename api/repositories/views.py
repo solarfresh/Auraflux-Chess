@@ -37,6 +37,7 @@ class RepositoryFileView(APIView):
             self.required_scope = 'mull:read'
         elif self.request.method == 'POST':
             self.required_scope = 'mull:write'
+        return super().get_permissions()
 
     async def get(self, request, repository_id, *args, **kwargs):
         user = request.user
@@ -198,6 +199,7 @@ class RepositoryFileDetailView(APIView):
             self.required_scope = 'mull:read'
         elif self.request.method in ['PUT', 'PATCH', 'DELETE']:
             self.required_scope = 'mull:write'
+        return super().get_permissions()
 
     async def delete(self, request, repository_id, file_id, *args, **kwargs):
         user = request.user
