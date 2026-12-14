@@ -24,7 +24,6 @@ async def post_action(client, url, action_type, **headers):
         url,
         data=json.dumps({"actionType": action_type}),
         content_type="application/json",
-        headers={"Content-Type": "application/json"},
         **headers,
     )
 
