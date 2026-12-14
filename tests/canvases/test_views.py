@@ -83,3 +83,24 @@ async def test_node_action_non_active_node_returns_400(authenticated_api_client,
     assert response.status_code == 400
     assert response.data["code"] == "INVALID_STATUS"
     publish.delay.assert_not_called()
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.asyncio
+async def test_node_action_without_scope_is_denied(active_node):
+    from unittest.mock import MagicMock
+
+    from adrf.test import AsyncAPIClient
+
+    canvas, node = active_node
+    client = AsyncAPIClient()
+    user = MagicMock()
+    user.is_authenticated = True
+    user.has_scope = MagicMock(return_value=False)
+    client.force_authenticate(user=user)
+    with patch("canvases.views.publish_event") as publish:
+        response = await client.post(
+            action_url(canvas, node), {"actionType": "QueryExplore"}, format="json",
+        )
+    assert response.status_code == 403
+    publish.delay.assert_not_called()

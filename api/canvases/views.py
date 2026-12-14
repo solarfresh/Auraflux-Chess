@@ -33,6 +33,7 @@ class CanvasGraphAPIView(APIView):
     def get_permissions(self):
         if self.request.method == 'GET':
             self.required_scope = 'chess:read'
+        return super().get_permissions()
 
     async def get(self, request, canvasId):
         cache_key = f'canvas_graph_{canvasId}'
@@ -77,6 +78,7 @@ class CanvasBatchPositionUpdateAPIView(APIView):
     def get_permissions(self):
         if self.request.method in ['PATCH']:
             self.required_scope = 'chess:write'
+        return super().get_permissions()
 
     async def patch(self, request, canvasId):
         try:
@@ -106,6 +108,7 @@ class NodeListView(APIView):
     def get_permissions(self):
         if self.request.method in ['POST']:
             self.required_scope = 'chess:write'
+        return super().get_permissions()
 
     async def post(self, request, canvasId):
         try:
@@ -135,6 +138,7 @@ class NodeDetailView(APIView):
     def get_permissions(self):
         if self.request.method in ['PUT', 'DELETE']:
             self.required_scope = 'chess:write'
+        return super().get_permissions()
 
     async def put(self, request, canvasId, nodeId):
         try:
@@ -186,6 +190,7 @@ class ReviewNodeDeleteView(APIView):
     def get_permissions(self):
         if self.request.method in ['DELETE']:
             self.required_scope = 'chess:write'
+        return super().get_permissions()
 
     async def delete(self, request, canvasId):
         try:
@@ -215,6 +220,7 @@ class EdgeListView(APIView):
     def get_permissions(self):
         if self.request.method in ['DELETE']:
             self.required_scope = 'chess:write'
+        return super().get_permissions()
 
     async def post(self, request, canvasId):
         try:
@@ -245,6 +251,7 @@ class EdgeDetailView(APIView):
     def get_permissions(self):
         if self.request.method in ['PUT', 'DELETE']:
             self.required_scope = 'chess:write'
+        return super().get_permissions()
 
     async def put(self, request, canvasId, edgeId):
         try:
@@ -296,6 +303,7 @@ class NodeActionView(APIView):
     def get_permissions(self):
         if self.request.method in ['POST']:
             self.required_scope = 'chess:write'
+        return super().get_permissions()
 
     async def post(self, request, canvasId, nodeId):
         action_type = request.data.get('actionType')
