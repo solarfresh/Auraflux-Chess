@@ -18,7 +18,7 @@ def active_node(db):
 
 async def post_action(client, url, action_type, **headers):
     return await client.post(
-        url, data={"actionType": action_type}, format="json", **headers
+        url, {"actionType": action_type}, **headers
     )
 
 

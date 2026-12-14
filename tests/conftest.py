@@ -35,17 +35,7 @@ def authenticated_api_client():
     has_scope grants every scope, for testing async views.
     """
     from adrf.test import AsyncAPIClient
-
-    class FixedAsyncAPIClient(AsyncAPIClient):
-        # adrf AsyncAPIClient inherits both Django AsyncClient and
-        # AsyncAPIRequestFactory; both set Content-Type, producing a
-        # duplicated "application/json,application/json" header (415).
-        # Drop the factory copy, keep Django client's.
-        def generic(self, method, path, data="", content_type="application/octet-stream", secure=False, **extra):
-            extra.pop("CONTENT_TYPE", None)
-            return super().generic(method, path, data, content_type, secure, **extra)
-
-    client = FixedAsyncAPIClient()
+    client = AsyncAPIClient()
     user = MagicMock()
     user.is_authenticated = True
     user.id = uuid.uuid4()
