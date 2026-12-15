@@ -218,7 +218,17 @@ class CanvasGraphImportSerializer(serializers.Serializer):
             for node in existing_qs:
                 existing_nodes_map[str(node.id)] = node
 
+        # Exact-duplicate check (US-027): same canvas, label, content and type.
+        # A hit reuses the existing node without overwriting it, so edges
+        # referencing the temp_id attach to the existing node.
+        exact_duplicates_map = {}
+        for node in Node.objects.filter(canvas=canvas):
+            exact_duplicates_map.setdefault(
+                (node.label, node.content, node.node_type), node
+            )
+
         persisted_nodes = []
+        pending_aliases = []
         for index, n_data in enumerate(nodes_data):
             temp_id = n_data.pop('temp_id', None) or str(index)
             node_id = n_data.get('id')
@@ -227,7 +237,20 @@ class CanvasGraphImportSerializer(serializers.Serializer):
             n_data['pos_x'] = position['x']
             n_data['pos_y'] = position['y']
 
-            if node_id and str(node_id) in existing_nodes_map:
+            duplicate_key = (n_data.get('label'), n_data.get('content'), n_data.get('node_type'))
+            duplicate = exact_duplicates_map.get(duplicate_key)
+            if isinstance(duplicate, str):
+                # Duplicate of a node queued earlier in this batch.
+                pending_aliases.append((str(temp_id), duplicate))
+                if node_id:
+                    pending_aliases.append((str(node_id), duplicate))
+            elif duplicate is not None and not (node_id and str(node_id) == str(duplicate.id)):
+                created_nodes_map[str(temp_id)] = duplicate
+                if node_id:
+                    created_nodes_map[str(node_id)] = duplicate
+                if duplicate not in persisted_nodes:
+                    persisted_nodes.append(duplicate)
+            elif node_id and str(node_id) in existing_nodes_map:
                 # Node already exists, update it or use existing instance
                 existing_node = existing_nodes_map[str(node_id)]
                 for key, val in n_data.items():
@@ -240,6 +263,7 @@ class CanvasGraphImportSerializer(serializers.Serializer):
             else:
                 nodes_to_create.append(Node(canvas=canvas, **n_data))
                 temp_ids.append((temp_id, node_id))
+                exact_duplicates_map.setdefault(duplicate_key, str(temp_id))
 
         if nodes_to_create:
             new_persisted = Node.objects.bulk_create(nodes_to_create)
@@ -259,8 +283,15 @@ class CanvasGraphImportSerializer(serializers.Serializer):
             for (temp_id, node_id), node in zip(temp_ids, new_persisted):
                 created_nodes_map[str(temp_id)] = node
                 persisted_nodes.append(node)
+                exact_duplicates_map.setdefault(
+                    (node.label, node.content, node.node_type), node
+                )
                 if node_id:
                     created_nodes_map[str(node_id)] = node
+
+        for alias, target_temp_id in pending_aliases:
+            if target_temp_id in created_nodes_map:
+                created_nodes_map[alias] = created_nodes_map[target_temp_id]
 
         return created_nodes_map, persisted_nodes
 
