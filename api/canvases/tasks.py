@@ -53,8 +53,8 @@ def handle_node_action_request(event_type: str, payload: dict):
     # TODO: manage action->agents mapping in DB instead of hardcoding here.
     # configs: one group per agent; Chess owns AgentConfig info
     action_agents = {
-        "QueryExplore": ["ForwardExplorationQueryAgent", "GraphAgent"],
-        "QueryProbe": ["SignalProbingQueryAgent", "GraphAgent"],
+        "QueryExplore": ["QueryExploreAgent", "GraphAgent"],
+        "QueryProbe": ["QueryProbeAgent", "GraphAgent"],
         "ConceptProbe": ["ConceptProbeAgent", "GraphAgent"],
         "ConceptExplore": ["ConceptExploreAgent", "GraphAgent"],
     }
