@@ -308,3 +308,21 @@ def test_edge_update_serializer_rejects_cross_canvas_and_self_loop():
 
     serializer = EdgeUpdateSerializer(edge, data={"target": str(n1.id)}, partial=True)
     assert not serializer.is_valid()
+
+
+@pytest.mark.django_db
+def test_edge_update_serializer_allows_null_optional_fields():
+    from canvases.serializers import EdgeUpdateSerializer
+
+    canvas = Canvas.objects.create(title="Test Canvas")
+    n1 = Node.objects.create(canvas=canvas, label="N1", pos_x=0, pos_y=0)
+    n2 = Node.objects.create(canvas=canvas, label="N2", pos_x=0, pos_y=0)
+    n3 = Node.objects.create(canvas=canvas, label="N3", pos_x=0, pos_y=0)
+    edge = Edge.objects.create(canvas=canvas, source=n1, target=n2)
+
+    serializer = EdgeUpdateSerializer(
+        edge,
+        data={"target": str(n3.id), "label": None, "evidence": None, "rationale": None},
+        partial=True,
+    )
+    assert serializer.is_valid(), serializer.errors

@@ -141,6 +141,14 @@ class EdgeUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Edge
         fields = ['source', 'target', 'label', 'weight', 'status', 'evidence', 'rationale', 'metadata', 'sourceHandle', 'targetHandle']
+        extra_kwargs = {
+            'label': {'required': False, 'allow_blank': True, 'allow_null': True},
+            'weight': {'required': False},
+            'status': {'required': False, 'allow_blank': False},
+            'evidence': {'required': False, 'allow_blank': True, 'allow_null': True},
+            'rationale': {'required': False, 'allow_blank': True, 'allow_null': True},
+            'metadata': {'required': False},
+        }
 
     def validate(self, attrs):
         edge = self.instance
@@ -152,14 +160,6 @@ class EdgeUpdateSerializer(serializers.ModelSerializer):
             if edge and (source.canvas_id != edge.canvas_id or target.canvas_id != edge.canvas_id):
                 raise serializers.ValidationError('Edge source and target must belong to the same canvas as the edge.')
         return attrs
-        extra_kwargs = {
-            'label': {'required': False, 'allow_blank': True, 'allow_null': True},
-            'weight': {'required': False},
-            'status': {'required': False, 'allow_blank': False},
-            'evidence': {'required': False, 'allow_blank': True, 'allow_null': True},
-            'rationale': {'required': False, 'allow_blank': True, 'allow_null': True},
-            'metadata': {'required': False},
-        }
 
 
 class CanvasGraphSerializer(serializers.ModelSerializer):
