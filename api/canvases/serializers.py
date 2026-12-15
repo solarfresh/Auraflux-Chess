@@ -133,12 +133,25 @@ class EdgeSerializer(serializers.ModelSerializer):
 
 
 class EdgeUpdateSerializer(serializers.ModelSerializer):
+    source = serializers.PrimaryKeyRelatedField(queryset=Node.objects.all(), required=False)
+    target = serializers.PrimaryKeyRelatedField(queryset=Node.objects.all(), required=False)
     sourceHandle = serializers.CharField(source='source_handle', required=False, allow_blank=True, allow_null=True)
     targetHandle = serializers.CharField(source='target_handle', required=False, allow_blank=True, allow_null=True)
 
     class Meta:
         model = Edge
-        fields = ['label', 'weight', 'status', 'evidence', 'rationale', 'metadata', 'sourceHandle', 'targetHandle']
+        fields = ['source', 'target', 'label', 'weight', 'status', 'evidence', 'rationale', 'metadata', 'sourceHandle', 'targetHandle']
+
+    def validate(self, attrs):
+        edge = self.instance
+        source = attrs.get('source', edge.source if edge else None)
+        target = attrs.get('target', edge.target if edge else None)
+        if source and target:
+            if source.id == target.id:
+                raise serializers.ValidationError('Edge source and target must be different nodes.')
+            if edge and (source.canvas_id != edge.canvas_id or target.canvas_id != edge.canvas_id):
+                raise serializers.ValidationError('Edge source and target must belong to the same canvas as the edge.')
+        return attrs
         extra_kwargs = {
             'label': {'required': False, 'allow_blank': True, 'allow_null': True},
             'weight': {'required': False},

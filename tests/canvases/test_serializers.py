@@ -272,3 +272,39 @@ def test_canvas_graph_import_serializer_handles():
     assert target_handle.node == edge.target
 
 
+
+
+@pytest.mark.django_db
+def test_edge_update_serializer_endpoint_change():
+    from canvases.serializers import EdgeUpdateSerializer
+
+    canvas = Canvas.objects.create(title="Test Canvas")
+    n1 = Node.objects.create(canvas=canvas, label="N1", pos_x=0, pos_y=0)
+    n2 = Node.objects.create(canvas=canvas, label="N2", pos_x=0, pos_y=0)
+    n3 = Node.objects.create(canvas=canvas, label="N3", pos_x=0, pos_y=0)
+    edge = Edge.objects.create(canvas=canvas, source=n1, target=n2)
+
+    serializer = EdgeUpdateSerializer(edge, data={"target": str(n3.id), "targetHandle": "h-new"}, partial=True)
+    assert serializer.is_valid(), serializer.errors
+    serializer.save()
+    edge.refresh_from_db()
+    assert edge.target_id == n3.id
+    assert edge.target_handle == "h-new"
+
+
+@pytest.mark.django_db
+def test_edge_update_serializer_rejects_cross_canvas_and_self_loop():
+    from canvases.serializers import EdgeUpdateSerializer
+
+    canvas = Canvas.objects.create(title="Test Canvas")
+    other = Canvas.objects.create(title="Other Canvas")
+    n1 = Node.objects.create(canvas=canvas, label="N1", pos_x=0, pos_y=0)
+    n2 = Node.objects.create(canvas=canvas, label="N2", pos_x=0, pos_y=0)
+    foreign = Node.objects.create(canvas=other, label="Foreign", pos_x=0, pos_y=0)
+    edge = Edge.objects.create(canvas=canvas, source=n1, target=n2)
+
+    serializer = EdgeUpdateSerializer(edge, data={"target": str(foreign.id)}, partial=True)
+    assert not serializer.is_valid()
+
+    serializer = EdgeUpdateSerializer(edge, data={"target": str(n1.id)}, partial=True)
+    assert not serializer.is_valid()
