@@ -117,7 +117,7 @@ def handle_node_action_persistence(event_type: str, payload: dict):
                 "status": ProcessStatus.SUCCESS.value.lower(),
                 "payload": {
                     "canvas_id": str(canvas_id),
-                    "session_id": session_id,
+                    "sessionId": session_id,
                     "persisted_nodes": [],
                     "persisted_edges": []
                 }
@@ -184,7 +184,7 @@ def handle_node_action_persistence(event_type: str, payload: dict):
                 "status": ProcessStatus.SUCCESS.value.lower(),
                 "payload": {
                     "canvas_id": str(canvas_id),
-                    "session_id": session_id,
+                    "sessionId": session_id,
                     "persisted_nodes": persisted_nodes,
                     "persisted_edges": persisted_edges
                 }
@@ -202,7 +202,7 @@ def handle_node_action_persistence(event_type: str, payload: dict):
                 "payload": {
                     "error": str(e),
                     "canvas_id": str(canvas_id),
-                    "session_id": session_id
+                    "sessionId": session_id
                 }
             }
         )
