@@ -95,3 +95,15 @@ def test_persistence_error_broadcasts_session_id_key(mock_broadcast, mock_serial
     assert payload["canvas_id"] == str(canvas.id)
     assert payload["sessionId"] == "sess-123"
     assert payload["error"] == "import failed"
+
+
+@pytest.mark.django_db
+@patch("canvases.tasks.broadcast_event")
+def test_persistence_string_output_is_parsed(mock_broadcast):
+    canvas = Canvas.objects.create(title="Test Canvas")
+    handle_node_action_persistence("NodeActionPersistence", {
+        "canvas_id": str(canvas.id),
+        "session_id": "sess-123",
+        "orchestrator_output": '{"nodes": {}, "edges": []}',
+    })
+    mock_broadcast.assert_called_once()

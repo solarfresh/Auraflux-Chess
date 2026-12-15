@@ -1,3 +1,4 @@
+import json
 import logging
 from typing import cast
 
@@ -124,6 +125,13 @@ def handle_node_action_persistence(event_type: str, payload: dict):
             }
         )
         return
+
+    if isinstance(orchestrator_output, str):
+        try:
+            orchestrator_output = json.loads(orchestrator_output)
+        except ValueError:
+            logger.error("Failed to parse orchestrator_output for canvas %s", canvas_id)
+            orchestrator_output = {}
 
     nodes_data = orchestrator_output.get('nodes', {})
     edges_data = orchestrator_output.get('edges', [])
