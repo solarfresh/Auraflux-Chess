@@ -326,3 +326,75 @@ def test_edge_update_serializer_allows_null_optional_fields():
         partial=True,
     )
     assert serializer.is_valid(), serializer.errors
+
+
+@pytest.mark.django_db
+def test_import_exact_duplicate_reuses_existing_node():
+    from canvases.serializers import CanvasGraphImportSerializer
+
+    canvas = Canvas.objects.create(title="Dup Canvas")
+    existing = Node.objects.create(
+        canvas=canvas, label="Same", content="Body", node_type="QUERY",
+        status="ACTIVE", pos_x=10, pos_y=20,
+    )
+    payload = {
+        "canvas_id": str(canvas.id),
+        "nodes": [
+            {"temp_id": "copy", "label": "Same", "content": "Body", "type": "QUERY",
+             "status": "REVIEW", "position": {"x": 0, "y": 0}},
+            {"temp_id": "new", "label": "New", "content": "Other", "type": "CONCEPT",
+             "status": "REVIEW", "position": {"x": 100, "y": 100}},
+        ],
+        "edges": [{"source": "copy", "target": "new", "type": "REF"}],
+    }
+    serializer = CanvasGraphImportSerializer(data=payload)
+    assert serializer.is_valid(), serializer.errors
+    result = serializer.save()
+
+    assert Node.objects.filter(canvas=canvas, label="Same").count() == 1
+    existing.refresh_from_db()
+    assert existing.status == "ACTIVE"
+    assert (existing.pos_x, existing.pos_y) == (10, 20)
+    edge = Edge.objects.get(canvas=canvas)
+    assert edge.source_id == existing.id
+    assert existing.id in [n.id for n in result["persisted_nodes"]]
+
+
+@pytest.mark.django_db
+def test_import_same_label_different_content_creates_new_node():
+    from canvases.serializers import CanvasGraphImportSerializer
+
+    canvas = Canvas.objects.create(title="Near Dup Canvas")
+    Node.objects.create(canvas=canvas, label="Same", content="Body", node_type="QUERY", pos_x=0, pos_y=0)
+    payload = {
+        "canvas_id": str(canvas.id),
+        "nodes": [{"temp_id": "n1", "label": "Same", "content": "Different", "type": "QUERY",
+                   "status": "REVIEW", "position": {"x": 0, "y": 0}}],
+        "edges": [],
+    }
+    serializer = CanvasGraphImportSerializer(data=payload)
+    assert serializer.is_valid(), serializer.errors
+    serializer.save()
+    assert Node.objects.filter(canvas=canvas, label="Same").count() == 2
+
+
+@pytest.mark.django_db
+def test_import_batch_duplicates_create_one_node():
+    from canvases.serializers import CanvasGraphImportSerializer
+
+    canvas = Canvas.objects.create(title="Batch Dup Canvas")
+    node_payload = {"label": "Same", "content": "Body", "type": "CONCEPT",
+                    "status": "REVIEW", "position": {"x": 0, "y": 0}}
+    payload = {
+        "canvas_id": str(canvas.id),
+        "nodes": [dict(node_payload, temp_id="a"), dict(node_payload, temp_id="b"),
+                  {"temp_id": "c", "label": "Other", "content": "X", "type": "QUERY",
+                   "status": "REVIEW", "position": {"x": 50, "y": 50}}],
+        "edges": [{"source": "b", "target": "c", "type": "REF"}],
+    }
+    serializer = CanvasGraphImportSerializer(data=payload)
+    assert serializer.is_valid(), serializer.errors
+    serializer.save()
+    assert Node.objects.filter(canvas=canvas, label="Same").count() == 1
+    same = Node.objects.get(canvas=canvas, label="Same")
+    assert Edge.objects.get(canvas=canvas).source_id == same.id
