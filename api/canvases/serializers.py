@@ -224,7 +224,7 @@ class CanvasGraphImportSerializer(serializers.Serializer):
         exact_duplicates_map = {}
         for node in Node.objects.filter(canvas=canvas):
             exact_duplicates_map.setdefault(
-                (node.label, node.content, node.node_type), node
+                (node.label, node.content or '', node.node_type), node
             )
 
         persisted_nodes = []
@@ -237,7 +237,7 @@ class CanvasGraphImportSerializer(serializers.Serializer):
             n_data['pos_x'] = position['x']
             n_data['pos_y'] = position['y']
 
-            duplicate_key = (n_data.get('label'), n_data.get('content'), n_data.get('node_type'))
+            duplicate_key = (n_data.get('label'), n_data.get('content') or '', n_data.get('node_type'))
             duplicate = exact_duplicates_map.get(duplicate_key)
             if isinstance(duplicate, str):
                 # Duplicate of a node queued earlier in this batch.
@@ -248,8 +248,6 @@ class CanvasGraphImportSerializer(serializers.Serializer):
                 created_nodes_map[str(temp_id)] = duplicate
                 if node_id:
                     created_nodes_map[str(node_id)] = duplicate
-                if duplicate not in persisted_nodes:
-                    persisted_nodes.append(duplicate)
             elif node_id and str(node_id) in existing_nodes_map:
                 # Node already exists, update it or use existing instance
                 existing_node = existing_nodes_map[str(node_id)]
@@ -284,7 +282,7 @@ class CanvasGraphImportSerializer(serializers.Serializer):
                 created_nodes_map[str(temp_id)] = node
                 persisted_nodes.append(node)
                 exact_duplicates_map.setdefault(
-                    (node.label, node.content, node.node_type), node
+                    (node.label, node.content or '', node.node_type), node
                 )
                 if node_id:
                     created_nodes_map[str(node_id)] = node
@@ -349,6 +347,10 @@ class CanvasGraphImportSerializer(serializers.Serializer):
 
             if source_node.canvas != canvas or target_node.canvas != canvas:
                 raise serializers.ValidationError("Edge source or target does not belong to the target canvas.")
+
+            if source_node.id == target_node.id:
+                # Duplicate remapping collapsed the edge into a self-loop.
+                continue
 
             source_handles = node_handles_map.get(source_node.id, [])
             target_handles = node_handles_map.get(target_node.id, [])
