@@ -32,6 +32,15 @@ to Auraflux-Core agents through Auraflux-Auth's orchestrator wrapper.
 | `api/realtime` | WebSocket broadcasting. |
 | `api/iam` | Identity and access. |
 
+## File Naming Conventions
+
+Within an app module, name files by the kind of logic they hold:
+
+- A single standalone helper function goes in `utils.py`.
+- Complex logic that warrants a class goes in `service.py`.
+- Custom errors and exceptions go in `exceptions.py` (as in `api/agents`
+  and `api/embeddings`).
+
 ## Setup
 
 Requirements: Python 3.12+, Django, Celery, and the Auraflux services
