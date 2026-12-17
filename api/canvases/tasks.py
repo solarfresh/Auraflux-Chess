@@ -1,5 +1,6 @@
 import json
 import logging
+from uuid import UUID
 
 from canvases.models import Node
 from canvases.serializers import (CanvasGraphImportSerializer, EdgeSerializer,
@@ -11,10 +12,31 @@ from messaging.constants import (NodeActionPersistence, NodeActionRequest,
                                  OrchestratorRequest)
 from messaging.tasks import publish_event
 from realtime.constants import RealtimeEventType
-from realtime.utils import broadcast_event
+from realtime.utils import send_ws_notification
 from services.agent_service import AgentConfigService
 
 logger = logging.getLogger(__name__)
+
+
+def _notify_node_action_persisted(user_id, payload: dict):
+    """Send a node action result only to the user who triggered it.
+
+    There is deliberately no fallback to a global broadcast: without a
+    usable user_id the result is not sent at all, and the error is logged.
+    """
+    try:
+        recipient_id = UUID(str(user_id))
+    except (TypeError, ValueError, AttributeError):
+        logger.error(
+            "Missing or invalid user_id in NodeActionPersistence payload; "
+            "node action result not sent"
+        )
+        return
+    send_ws_notification(
+        recipient_id,
+        RealtimeEventType.NODE_ACTION_PERSISTED,
+        payload,
+    )
 
 
 @celery_app.task(name=NodeActionRequest.name, ignore_result=True)
@@ -23,6 +45,7 @@ def handle_node_action_request(event_type: str, payload: dict):
     canvas_id = payload.get('canvas_id')
     action_type = payload.get('action_type')
     session_id = payload.get('session_id')
+    user_id = payload.get('user_id')
 
     if action_type is None:
         logger.error("Missing action_type in NodeActionRequest payload")
@@ -84,7 +107,8 @@ def handle_node_action_request(event_type: str, payload: dict):
         "next_event_type": NodeActionPersistence.name,
         "next_event_payload": {
             "canvas_id": canvas_id,
-            "session_id": session_id
+            "session_id": session_id,
+            "user_id": user_id
         },
         "next_event_queue": NodeActionPersistence.queue
     }
@@ -100,6 +124,7 @@ def handle_node_action_request(event_type: str, payload: dict):
 def handle_node_action_persistence(event_type: str, payload: dict):
     canvas_id = payload.get('canvas_id')
     session_id = payload.get('session_id')
+    user_id = payload.get('user_id')
     orchestrator_output = payload.get('orchestrator_output')
 
     if not canvas_id:
@@ -111,19 +136,15 @@ def handle_node_action_persistence(event_type: str, payload: dict):
 
     if not orchestrator_output:
         logger.info("No orchestrator output to persist for canvas %s", canvas_id)
-        broadcast_event(
-            group_name="broadcast_global_group",
-            event_type=RealtimeEventType.NODE_ACTION_PERSISTED,
-            payload={
-                "status": ProcessStatus.SUCCESS.value.lower(),
-                "payload": {
-                    "canvas_id": str(canvas_id),
-                    "sessionId": session_id,
-                    "persisted_nodes": [],
-                    "persisted_edges": []
-                }
+        _notify_node_action_persisted(user_id, {
+            "status": ProcessStatus.SUCCESS.value.lower(),
+            "payload": {
+                "canvas_id": str(canvas_id),
+                "sessionId": session_id,
+                "persisted_nodes": [],
+                "persisted_edges": []
             }
-        )
+        })
         return
 
     if isinstance(orchestrator_output, str):
@@ -185,33 +206,25 @@ def handle_node_action_persistence(event_type: str, payload: dict):
 
         logger.info(f"Successfully persisted {len(persisted_nodes)} nodes and {len(persisted_edges)} edges for canvas {canvas_id}")
 
-        broadcast_event(
-            group_name=f"broadcast_global_group",
-            event_type=RealtimeEventType.NODE_ACTION_PERSISTED,
-            payload={
-                "status": ProcessStatus.SUCCESS.value.lower(),
-                "payload": {
-                    "canvas_id": str(canvas_id),
-                    "sessionId": session_id,
-                    "persisted_nodes": persisted_nodes,
-                    "persisted_edges": persisted_edges
-                }
+        _notify_node_action_persisted(user_id, {
+            "status": ProcessStatus.SUCCESS.value.lower(),
+            "payload": {
+                "canvas_id": str(canvas_id),
+                "sessionId": session_id,
+                "persisted_nodes": persisted_nodes,
+                "persisted_edges": persisted_edges
             }
-        )
+        })
 
     except Exception as e:
         logger.error(f"Failed to persist node action output for canvas {canvas_id}: {str(e)}")
 
-        broadcast_event(
-            group_name=f"broadcast_global_group",
-            event_type=RealtimeEventType.NODE_ACTION_PERSISTED,
-            payload={
-                "status": ProcessStatus.ERROR.value.lower(),
-                "payload": {
-                    "error": str(e),
-                    "canvas_id": str(canvas_id),
-                    "sessionId": session_id
-                }
+        _notify_node_action_persisted(user_id, {
+            "status": ProcessStatus.ERROR.value.lower(),
+            "payload": {
+                "error": str(e),
+                "canvas_id": str(canvas_id),
+                "sessionId": session_id
             }
-        )
+        })
         raise

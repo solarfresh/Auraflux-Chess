@@ -39,6 +39,7 @@ async def test_node_action_accepted_with_session_header(authenticated_api_client
     kwargs = publish.delay.call_args.kwargs
     assert kwargs["payload"]["session_id"] == "session-123"
     assert kwargs["payload"]["action_type"] == "QueryExplore"
+    uuid.UUID(kwargs["payload"]["user_id"])
     assert str(kwargs["payload"]["canvas_id"]) == str(canvas.pk)
     assert str(kwargs["payload"]["node_id"]) == str(node.pk)
 
