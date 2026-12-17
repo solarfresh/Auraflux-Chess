@@ -32,6 +32,27 @@ to Auraflux-Core agents through Auraflux-Auth's orchestrator wrapper.
 | `api/realtime` | WebSocket broadcasting. |
 | `api/iam` | Identity and access. |
 
+## File Naming Conventions
+
+Within an app module, name files by the kind of logic they hold:
+
+- `models.py` — Django data models; no business workflows.
+- `serializers.py` — field validation and serialization; no import or
+  persistence workflows.
+- `views.py` — API endpoints and request handling; no reusable business
+  logic.
+- `urls.py` — route declarations only.
+- `tasks.py` — background task entry points; delegate the work to a
+  service.
+- `constants.py` — constant values and shared vocabularies; no logic.
+- `utils.py` — a single standalone helper function; not a home for
+  multi-step workflows.
+- `service.py` — complex logic that warrants a class; not request
+  handling or field validation.
+- `exceptions.py` — custom errors and exceptions (as in `api/agents`
+  and `api/embeddings`); no handling logic.
+- `apps.py` — Django app configuration only.
+
 ## Setup
 
 Requirements: Python 3.12+, Django, Celery, and the Auraflux services

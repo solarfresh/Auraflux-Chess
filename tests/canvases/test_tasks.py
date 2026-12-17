@@ -80,9 +80,9 @@ def test_persistence_none_output_broadcasts_empty(mock_broadcast):
 
 
 @pytest.mark.django_db
-@patch("canvases.tasks.CanvasGraphImportSerializer", side_effect=Exception("import failed"))
+@patch("canvases.tasks.CanvasGraphImportService", side_effect=Exception("import failed"))
 @patch("canvases.tasks.broadcast_event")
-def test_persistence_error_broadcasts_session_id_key(mock_broadcast, mock_serializer):
+def test_persistence_error_broadcasts_session_id_key(mock_broadcast, mock_service):
     canvas = Canvas.objects.create(title="Test Canvas")
     with pytest.raises(Exception, match="import failed"):
         handle_node_action_persistence("NodeActionPersistence", {
