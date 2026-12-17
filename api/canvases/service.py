@@ -3,11 +3,8 @@ import uuid
 from django.db import transaction
 
 from .constants import HandlePosition, HandleType
+from .exceptions import CanvasGraphImportError
 from .models import Canvas, Edge, Node, NodeHandle
-
-
-class CanvasGraphImportError(Exception):
-    """Raised when a validated graph import payload cannot be persisted."""
 
 
 class CanvasGraphImportService:

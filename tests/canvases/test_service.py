@@ -55,7 +55,7 @@ def test_canvas_graph_import_service_success():
 @pytest.mark.django_db
 def test_canvas_graph_import_service_invalid_canvas():
     import uuid
-    from canvases.service import CanvasGraphImportError
+    from canvases.exceptions import CanvasGraphImportError
     
     payload = {
         "canvas_id": str(uuid.uuid4()),
@@ -74,7 +74,7 @@ def test_canvas_graph_import_service_invalid_canvas():
 
 @pytest.mark.django_db
 def test_canvas_graph_import_service_invalid_edge_reference():
-    from canvases.service import CanvasGraphImportError
+    from canvases.exceptions import CanvasGraphImportError
     
     canvas = Canvas.objects.create(title="Import Canvas 2")
     payload = {
