@@ -1,5 +1,8 @@
-import pytest
+import logging
+import uuid
 from unittest.mock import patch
+
+import pytest
 from canvases.models import Canvas, Node
 from canvases.tasks import (handle_node_action_persistence,
                             handle_node_action_request)
@@ -23,7 +26,8 @@ def test_handle_node_action_request_success(mock_publish_delay):
         "canvas_id": str(canvas.id),
         "node_id": str(node.id),
         "action_type": "DecompositionAgent",
-        "session_id": "sess-123"
+        "session_id": "sess-123",
+        "user_id": "11111111-1111-1111-1111-111111111111"
     }
 
     handle_node_action_request("NodeActionRequest", payload)
@@ -45,6 +49,7 @@ def test_handle_node_action_request_success(mock_publish_delay):
     assert published_payload["next_event_type"] == NodeActionPersistence.name
     assert published_payload["next_event_payload"]["canvas_id"] == str(canvas.id)
     assert published_payload["next_event_payload"]["session_id"] == "sess-123"
+    assert published_payload["next_event_payload"]["user_id"] == "11111111-1111-1111-1111-111111111111"
 
 @pytest.mark.django_db
 @patch("messaging.tasks.publish_event.delay")
@@ -65,45 +70,87 @@ def test_handle_node_action_request_node_not_found(mock_publish_delay):
 
 
 @pytest.mark.django_db
-@patch("canvases.tasks.broadcast_event")
-def test_persistence_none_output_broadcasts_empty(mock_broadcast):
+@patch("canvases.tasks.send_ws_notification")
+def test_persistence_none_output_notifies_only_triggering_user(mock_notify):
     canvas = Canvas.objects.create(title="Test Canvas")
     handle_node_action_persistence("NodeActionPersistence", {
         "canvas_id": str(canvas.id),
         "session_id": "sess-123",
+        "user_id": "11111111-1111-1111-1111-111111111111",
         "orchestrator_output": None,
     })
-    mock_broadcast.assert_called_once()
-    payload = mock_broadcast.call_args[1]["payload"]["payload"]
+    mock_notify.assert_called_once()
+    recipient_id, _event_type, notification = mock_notify.call_args[0]
+    assert recipient_id == uuid.UUID("11111111-1111-1111-1111-111111111111")
+    payload = notification["payload"]
     assert payload["persisted_nodes"] == []
     assert payload["persisted_edges"] == []
 
 
 @pytest.mark.django_db
 @patch("canvases.tasks.CanvasGraphImportService", side_effect=Exception("import failed"))
-@patch("canvases.tasks.broadcast_event")
-def test_persistence_error_broadcasts_session_id_key(mock_broadcast, mock_service):
+@patch("canvases.tasks.send_ws_notification")
+def test_persistence_error_notifies_only_triggering_user(mock_notify, mock_service):
     canvas = Canvas.objects.create(title="Test Canvas")
     with pytest.raises(Exception, match="import failed"):
         handle_node_action_persistence("NodeActionPersistence", {
             "canvas_id": str(canvas.id),
             "session_id": "sess-123",
+            "user_id": "11111111-1111-1111-1111-111111111111",
             "orchestrator_output": {"nodes": {}, "edges": []},
         })
-    mock_broadcast.assert_called_once()
-    payload = mock_broadcast.call_args[1]["payload"]["payload"]
+    mock_notify.assert_called_once()
+    recipient_id, _event_type, notification = mock_notify.call_args[0]
+    assert recipient_id == uuid.UUID("11111111-1111-1111-1111-111111111111")
+    payload = notification["payload"]
     assert payload["canvas_id"] == str(canvas.id)
     assert payload["sessionId"] == "sess-123"
     assert payload["error"] == "import failed"
 
 
 @pytest.mark.django_db
-@patch("canvases.tasks.broadcast_event")
-def test_persistence_string_output_is_parsed(mock_broadcast):
+@patch("canvases.tasks.send_ws_notification")
+def test_persistence_string_output_is_parsed_and_notifies_triggering_user(mock_notify):
     canvas = Canvas.objects.create(title="Test Canvas")
     handle_node_action_persistence("NodeActionPersistence", {
         "canvas_id": str(canvas.id),
         "session_id": "sess-123",
+        "user_id": "11111111-1111-1111-1111-111111111111",
         "orchestrator_output": '{"nodes": {}, "edges": []}',
     })
-    mock_broadcast.assert_called_once()
+    mock_notify.assert_called_once()
+    recipient_id, _event_type, notification = mock_notify.call_args[0]
+    assert recipient_id == uuid.UUID("11111111-1111-1111-1111-111111111111")
+    assert notification["payload"]["persisted_nodes"] == []
+
+
+@pytest.mark.django_db
+@patch("canvases.tasks.send_ws_notification")
+def test_persistence_missing_user_id_sends_nothing_and_logs_error(mock_notify, caplog):
+    canvas = Canvas.objects.create(title="Test Canvas")
+    with caplog.at_level(logging.ERROR, logger="canvases.tasks"):
+        handle_node_action_persistence("NodeActionPersistence", {
+            "canvas_id": str(canvas.id),
+            "session_id": "sess-123",
+            "orchestrator_output": None,
+        })
+    mock_notify.assert_not_called()
+    assert "Missing or invalid user_id" in caplog.text
+
+
+@pytest.mark.django_db
+@patch("canvases.tasks.send_ws_notification")
+def test_persistence_result_for_user_a_is_not_sent_to_user_b(mock_notify):
+    canvas = Canvas.objects.create(title="Test Canvas")
+    user_a = uuid.uuid4()
+    user_b = uuid.uuid4()
+    handle_node_action_persistence("NodeActionPersistence", {
+        "canvas_id": str(canvas.id),
+        "session_id": "sess-123",
+        "user_id": str(user_a),
+        "orchestrator_output": {"nodes": {}, "edges": []},
+    })
+    mock_notify.assert_called_once()
+    recipient_id = mock_notify.call_args[0][0]
+    assert recipient_id == user_a
+    assert recipient_id != user_b

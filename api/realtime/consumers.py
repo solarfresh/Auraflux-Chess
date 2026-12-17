@@ -16,7 +16,8 @@ class NotificationConsumer(AsyncWebsocketConsumer):
     async def connect(self):
         """
         Called when the WebSocket is handshaking as part of connection.
-        Supports joining multiple groups (e.g., user-specific group and a global broadcast group).
+        Joins only the user's own group, so notifications addressed to
+        other users never reach this connection.
         """
         user = self.scope.get("user")
         if user is None:
@@ -27,10 +28,10 @@ class NotificationConsumer(AsyncWebsocketConsumer):
         self.user_id = user.id
         self.user_group_name = get_user_group_name(self.user_id)
 
-        # Define multiple groups to join (user group + global broadcast group)
+        # Only the user's own group: node action results are sent to the
+        # triggering user, never broadcast to every logged-in user.
         self.groups_to_join = [
-            self.user_group_name,
-            "broadcast_global_group"
+            self.user_group_name
         ]
 
         for group_name in self.groups_to_join:

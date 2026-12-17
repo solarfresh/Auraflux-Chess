@@ -330,7 +330,8 @@ class NodeActionView(APIView):
                 "canvas_id": canvasId,
                 "node_id": nodeId,
                 "action_type": action_type,
-                "session_id": session_id
+                "session_id": session_id,
+                "user_id": str(request.user.id)
             },
             queue=NodeActionRequest.queue
         )
