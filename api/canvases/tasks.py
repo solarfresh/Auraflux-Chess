@@ -1,10 +1,10 @@
 import json
 import logging
-from typing import cast
 
 from canvases.models import Node
 from canvases.serializers import (CanvasGraphImportSerializer, EdgeSerializer,
                                   NodeSerializer)
+from canvases.service import CanvasGraphImportService
 from core.celery_app import celery_app
 from core.constants import EntityStatus, ProcessStatus
 from messaging.constants import (NodeActionPersistence, NodeActionRequest,
@@ -179,7 +179,7 @@ def handle_node_action_persistence(event_type: str, payload: dict):
         if not serializer.is_valid():
             raise ValueError(f"Invalid import payload: {serializer.errors}")
 
-        result = cast(dict, serializer.save())
+        result = CanvasGraphImportService().import_graph(serializer.validated_data)
         persisted_nodes = NodeSerializer(result["persisted_nodes"], many=True).data
         persisted_edges = EdgeSerializer(result["persisted_edges"], many=True).data
 
