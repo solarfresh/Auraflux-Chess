@@ -31,6 +31,9 @@ to Auraflux-Core agents through Auraflux-Auth's orchestrator wrapper.
 | `api/messaging` | Event publishing between services. |
 | `api/realtime` | WebSocket broadcasting. |
 | `api/iam` | Identity and access. |
+| `api/embeddings` | Embedding configuration. |
+| `api/services` | Cross-app coordination layer and infrastructure (see below). |
+| `api/core` | Django project settings and ASGI/Celery entry points. |
 
 ## File Naming Conventions
 
@@ -47,11 +50,15 @@ Within an app module, name files by the kind of logic they hold:
 - `constants.py` — constant values and shared vocabularies; no logic.
 - `utils.py` — a single standalone helper function; not a home for
   multi-step workflows.
-- `service.py` — complex logic that warrants a class; not request
-  handling or field validation.
+- `service.py` — complex logic that warrants a class and serves
+  only its own app; not request handling or field validation.
 - `exceptions.py` — custom errors and exceptions (as in `api/agents`
   and `api/embeddings`); no handling logic.
 - `apps.py` — Django app configuration only.
+
+Service placement: an app's `service.py` holds logic that serves
+only that app; services called by other apps or coordinating across
+apps live in the top-level `api/services/`.
 
 ## Setup
 
