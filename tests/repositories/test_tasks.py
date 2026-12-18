@@ -128,5 +128,5 @@ def test_process_concept_synthesis_embedding_config_not_found(
 
     process_concept_synthesis_task("event_type", payload)
 
-    # EmbeddingConfigService has a fallback mechanism, so it succeeds rather than failing and calling decr
-    mock_redis.decr.assert_not_called()
+    # No fallback: missing embedding config fails the chunk and releases the counter
+    mock_redis.decr.assert_called_once_with(f"file:{file_id}:pending_chunks")
