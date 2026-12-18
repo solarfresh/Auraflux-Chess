@@ -3,6 +3,7 @@ import uuid
 from unittest.mock import patch
 
 import pytest
+from agents.models import AgentConfig
 from canvases.models import Canvas, Node
 from canvases.tasks import (handle_node_action_persistence,
                             handle_node_action_request)
@@ -12,6 +13,10 @@ from messaging.constants import NodeActionPersistence, OrchestratorRequest
 @patch("messaging.tasks.publish_event.delay")
 def test_handle_node_action_request_success(mock_publish_delay):
     # Setup Canvas and Node
+    AgentConfig.objects.create(
+        name="decomposition", provider="openai", model="gpt-4o",
+        role="DecompositionAgent",
+    )
     canvas = Canvas.objects.create(title="Test Canvas")
     node = Node.objects.create(
         canvas=canvas,

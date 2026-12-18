@@ -22,6 +22,8 @@ from repositories.serializers import ChunkDataSerializer
 from repositories.utils import (decrement_pending_chunks, get_chunker,
                                 get_parser_by_file_type,
                                 mark_file_status, sync_chunk_to_opensearch)
+from agents.exceptions import AgentConfigNotFoundError
+from embeddings.exceptions import EmbeddingConfigNotFoundError
 from services.agent_service import AgentConfigService
 from services.embedding_service import EmbeddingConfigService
 from services.semaphore import get_raw_redis_client
@@ -62,7 +64,12 @@ def process_concept_synthesis_task(event_type: str, payload: dict):
         decrement_pending_chunks(file_id, redis_client)
         return
 
-    embedding_config = EmbeddingConfigService.get_embedding_config('default')
+    try:
+        embedding_config = EmbeddingConfigService.get_embedding_config('default')
+    except EmbeddingConfigNotFoundError as e:
+        logger.error(f"Task {task_id} missing embedding configuration: {e}")
+        decrement_pending_chunks(file_id, redis_client)
+        return
 
     target_question = chunk.alignment.targetQuestion if chunk.alignment else ""
     concept_text = f"{chunk.concept.title} {chunk.concept.description}".strip() if chunk.concept else ""
@@ -150,7 +157,12 @@ def process_triples_extractor_task(event_type: str, payload: dict):
         decrement_pending_chunks(file_id, redis_client)
         return
 
-    agent_config = AgentConfigService.get_agent_config('SynthesizeConceptAgent')
+    try:
+        agent_config = AgentConfigService.get_agent_config('SynthesizeConceptAgent')
+    except AgentConfigNotFoundError as e:
+        logger.error(f"Task {task_id} missing agent configuration: {e}")
+        decrement_pending_chunks(file_id, redis_client)
+        return
 
     payload = {
         "type": agent_config.role,
@@ -263,7 +275,12 @@ def process_repository_chunk_task(event_type: str, payload: dict):
         decrement_pending_chunks(file_id, redis_client)
         return
 
-    agent_config = AgentConfigService.get_agent_config('ExtractKeywordsAgent')
+    try:
+        agent_config = AgentConfigService.get_agent_config('ExtractKeywordsAgent')
+    except AgentConfigNotFoundError as e:
+        logger.error(f"Task {task_id} missing agent configuration: {e}")
+        decrement_pending_chunks(file_id, redis_client)
+        return
 
     payload = {
         "type": agent_config.role,
