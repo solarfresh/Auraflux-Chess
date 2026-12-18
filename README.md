@@ -56,15 +56,9 @@ Within an app module, name files by the kind of logic they hold:
   and `api/embeddings`); no handling logic.
 - `apps.py` — Django app configuration only.
 
-Service placement: a service that other apps call, or that coordinates
-several apps, lives in the top-level `api/services/` package — that
-package is the cross-app coordination layer, and it also holds
-infrastructure (storage, opensearch, semaphore). Moving such a service
-into one app would make the calling apps import that app and couple
-them together, so `agent_service`, `embedding_service`,
-`project_service`, and `repository_service` stay at the top level.
-An app's own `service.py` is only for logic that does not cross app
-boundaries (for example the canvases graph import service).
+Service placement: services called by other apps or coordinating
+several apps live in the top-level `api/services/`; an app's own
+`service.py` is only for logic that does not cross app boundaries.
 
 ## Setup
 
