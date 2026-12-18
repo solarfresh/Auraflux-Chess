@@ -50,15 +50,15 @@ Within an app module, name files by the kind of logic they hold:
 - `constants.py` — constant values and shared vocabularies; no logic.
 - `utils.py` — a single standalone helper function; not a home for
   multi-step workflows.
-- `service.py` — complex logic that warrants a class and stays within
-  the app; not request handling or field validation.
+- `service.py` — complex logic that warrants a class and serves
+  only its own app; not request handling or field validation.
 - `exceptions.py` — custom errors and exceptions (as in `api/agents`
   and `api/embeddings`); no handling logic.
 - `apps.py` — Django app configuration only.
 
-Service placement: services called by other apps or coordinating
-several apps live in the top-level `api/services/`; an app's own
-`service.py` is only for logic that does not cross app boundaries.
+Service placement: an app's `service.py` holds logic that serves
+only that app; services called by other apps or coordinating across
+apps live in the top-level `api/services/`.
 
 ## Setup
 
