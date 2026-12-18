@@ -12,7 +12,7 @@ from projects.models import Project
 from projects.serializers import ProjectSerializer
 from rest_framework import status
 from rest_framework.response import Response
-from services.project_service import ProjectCreationService, ProjectDeletionService
+from projects.service import ProjectCreationService, ProjectDeletionService
 
 logger = logging.getLogger(__name__)
 

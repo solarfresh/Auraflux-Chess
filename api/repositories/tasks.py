@@ -24,8 +24,8 @@ from repositories.utils import (decrement_pending_chunks, get_chunker,
                                 mark_file_status, sync_chunk_to_opensearch)
 from agents.exceptions import AgentConfigNotFoundError
 from embeddings.exceptions import EmbeddingConfigNotFoundError
-from services.agent_service import AgentConfigService
-from services.embedding_service import EmbeddingConfigService
+from agents.service import AgentConfigService
+from embeddings.service import EmbeddingConfigService
 from services.semaphore import get_raw_redis_client
 from services.storage import FileStorageService
 

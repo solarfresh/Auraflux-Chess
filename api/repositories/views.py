@@ -16,7 +16,7 @@ from rest_framework import status
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 from services.storage import FileStorageService
-from services.repository_service import RepositoryService
+from repositories.service import RepositoryService
 
 logger = logging.getLogger(__name__)
 

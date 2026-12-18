@@ -5,8 +5,8 @@ from agents.exceptions import AgentConfigNotFoundError
 from agents.models import AgentConfig
 from embeddings.exceptions import EmbeddingConfigNotFoundError
 from embeddings.models import EmbeddingConfig
-from services.agent_service import AgentConfigService
-from services.embedding_service import EmbeddingConfigService
+from agents.service import AgentConfigService
+from embeddings.service import EmbeddingConfigService
 
 
 @pytest.mark.django_db
@@ -23,7 +23,7 @@ def test_get_agent_config_returns_configured_role():
 
 @pytest.mark.django_db
 def test_get_agent_config_missing_role_raises_and_logs(caplog):
-    with caplog.at_level(logging.ERROR, logger="services.agent_service"):
+    with caplog.at_level(logging.ERROR, logger="agents.service"):
         with pytest.raises(AgentConfigNotFoundError, match="GraphAgent"):
             AgentConfigService.get_agent_config("GraphAgent")
 
@@ -48,7 +48,7 @@ def test_get_embedding_config_returns_configured_role():
 
 @pytest.mark.django_db
 def test_get_embedding_config_missing_role_raises_and_logs(caplog):
-    with caplog.at_level(logging.ERROR, logger="services.embedding_service"):
+    with caplog.at_level(logging.ERROR, logger="embeddings.service"):
         with pytest.raises(EmbeddingConfigNotFoundError, match="default"):
             EmbeddingConfigService.get_embedding_config("default")
 

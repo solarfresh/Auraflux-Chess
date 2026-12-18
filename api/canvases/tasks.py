@@ -13,7 +13,7 @@ from messaging.constants import (NodeActionPersistence, NodeActionRequest,
 from messaging.tasks import publish_event
 from realtime.constants import RealtimeEventType
 from realtime.utils import send_ws_notification
-from services.agent_service import AgentConfigService
+from agents.service import AgentConfigService
 
 logger = logging.getLogger(__name__)
 

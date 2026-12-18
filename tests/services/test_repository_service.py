@@ -3,7 +3,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from repositories.models import Repository, RepositoryFile
-from services.repository_service import RepositoryService
+from repositories.service import RepositoryService
 
 
 @pytest.fixture

@@ -28,9 +28,12 @@ to Auraflux-Core agents through Auraflux-Auth's orchestrator wrapper.
 | `api/projects` | Project management. |
 | `api/repositories` | Repository integration. |
 | `api/agents` | Agent configuration and calls. |
+| `api/embeddings` | Embedding configuration. |
 | `api/messaging` | Event publishing between services. |
 | `api/realtime` | WebSocket broadcasting. |
 | `api/iam` | Identity and access. |
+| `api/services` | Infrastructure only: storage, OpenSearch, semaphore. |
+| `api/core` | Django project settings, ASGI/Celery entry points, shared constants. |
 
 ## File Naming Conventions
 
@@ -52,6 +55,13 @@ Within an app module, name files by the kind of logic they hold:
 - `exceptions.py` — custom errors and exceptions (as in `api/agents`
   and `api/embeddings`); no handling logic.
 - `apps.py` — Django app configuration only.
+
+Service ownership: a domain service lives in its owning app's
+`service.py` (for example `api/agents/service.py`,
+`api/projects/service.py`). Cross-domain coordination belongs to the app
+that owns the entry point and imports the other apps' services. The
+top-level `api/services/` package is infrastructure only (storage,
+OpenSearch, semaphore) and holds no domain logic.
 
 ## Setup
 

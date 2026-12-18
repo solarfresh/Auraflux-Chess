@@ -5,7 +5,7 @@ from django.db import transaction
 from canvases.models import Canvas
 from projects.models import Project
 from repositories.models import Repository, RepositoryFile
-from services.project_service import ProjectCreationService, ProjectDeletionService
+from projects.service import ProjectCreationService, ProjectDeletionService
 
 
 @pytest.mark.django_db
