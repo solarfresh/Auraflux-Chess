@@ -66,16 +66,39 @@ python api/manage.py runserver
 
 ## Docker
 
-The backend ships with a multi-stage `Dockerfile` (Python 3.14 slim, Cython
-extensions built in the builder stage, `auraflux-core` installed from GitHub)
-and a `docker-compose.yml` with two services sharing one image:
+The backend ships with a multi-stage `Dockerfile` (Python 3.14 slim,
+`auraflux-core` installed from GitHub) with two environments sharing one
+dependency stage and one compilation method (`api/setup.py`):
+
+- **Development** (`development` target, used by `docker-compose.yml`):
+  uncompiled `.py` sources, with `./api` volume-mounted for live code
+  changes. Development never compiles, so no build artifacts land in the
+  checkout.
+- **Production** (`runtime` target, the default build): the builder stage
+  compiles the API packages with Cython for source protection and speed,
+  removes the compiled modules' `.py` sources inside the image, and the
+  runtime image ships the `.so` extensions with no volume. Modules Django
+  introspects from source stay as `.py`: `__init__.py`, `apps.py`,
+  `models.py`, `settings.py`, everything under `migrations/`, and
+  `manage.py`.
+
+Because development does not compile, compilation problems are caught by
+the verification entry point, which builds the production `runtime` image,
+checks that compiled modules load as `.so` with their `.py` absent, and
+runs the test suite against that image:
+
+```bash
+docker compose --profile verify run --rm verify
+```
+
+`docker-compose.yml` runs two development services sharing one image:
 
 | Service | Command | Notes |
 | :--- | :--- | :--- |
 | `chess` | `uvicorn core.asgi:application --host 0.0.0.0 --port 8000` | API server, published as `8003:8000`. |
 | `worker_chess` | `celery -A core.celery_app:celery_app worker -Q celery,chess -c 2` | Celery worker for canvas/agent tasks. |
 
-Both services mount `./api` for live code changes, read `docker-vars.env`
+Both development services mount `./api` for live code changes, read `docker-vars.env`
 plus a local `docker-vars.override.env`, and join the external
 `auraflux_network` shared with the other Auraflux services.
 
