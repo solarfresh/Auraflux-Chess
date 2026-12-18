@@ -52,7 +52,6 @@ Within an app module, name files by the kind of logic they hold:
   multi-step workflows.
 - `service.py` — complex logic that warrants a class and stays within
   the app; not request handling or field validation.
-
 - `exceptions.py` — custom errors and exceptions (as in `api/agents`
   and `api/embeddings`); no handling logic.
 - `apps.py` — Django app configuration only.
