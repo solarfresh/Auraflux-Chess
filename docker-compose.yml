@@ -3,6 +3,10 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      # Development runs uncompiled .py from the volume below and never
+      # compiles, so no build artifacts land in the checkout. Production
+      # uses the Dockerfile's runtime target (Cython .so, no volume).
+      target: development
     image: auraflux-chess-backend:latest
     container_name: auraflux_chess_backend
     # restart: always
@@ -29,6 +33,37 @@ services:
     command: celery -A core.celery_app:celery_app worker -Q celery,chess -c 2 -l info
     networks:
       - auraflux_network
+
+  # Production Cython verification: builds the runtime target (the same
+  # compiled image production deploys), checks compiled modules load as .so
+  # with their .py absent, then runs the test suite against it. Run with:
+  #   docker compose --profile verify run --rm verify
+  verify:
+    profiles: ["verify"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    image: auraflux-chess-backend:cython-verify
+    container_name: auraflux_chess_verify
+    env_file:
+      - ./docker-vars.env
+      - ./docker-vars.override.env
+    volumes:
+      - ./tests:/tests:ro
+    networks:
+      - auraflux_network
+    command: >
+      sh -c "python -c \"
+      import importlib.util, os;
+      mods = ['canvases.service', 'canvases.tasks', 'core.urls', 'services.agent_service'];
+      origins = {m: importlib.util.find_spec(m).origin for m in mods};
+      assert all(o.endswith('.so') for o in origins.values()), origins;
+      assert not os.path.exists('/api/canvases/service.py');
+      assert os.path.exists('/api/canvases/models.py');
+      assert os.path.exists('/api/core/settings.py');
+      print('compiled modules load as .so:', origins)
+      \" && python -m pytest /tests -o addopts='' --ds=core.settings -p no:cacheprovider -q"
 
 volumes:
   auraflux_data:
